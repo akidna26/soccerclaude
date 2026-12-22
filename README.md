@@ -1,6 +1,6 @@
 # Bola Sore: Liga Kampung
 
-Sepak bola jalanan 3 lawan 3 di gang kampung, melawan AI, langsung di browser. Build ini (v0.4) mencakup MVP dari GDD v1.0: satu arena **Gawang Sandal**, enam karakter, tujuh jurus.
+Sepak bola jalanan 3 lawan 3 di gang kampung, melawan AI, langsung di browser. Build ini (v0.5) mencakup MVP dari GDD v1.0: satu arena **Gawang Sandal**, enam karakter, tujuh jurus.
 
 ![Laga](docs/render/laga.jpg)
 
@@ -69,8 +69,9 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 - **Gamepad belum diuji dengan perangkat fisik.**
 - Belum ada playtest manusia. Tingkat kesulitan dan serunya laga masih dugaan.
 - Suara karakter memakai text-to-speech bawaan perangkat, dan diam bila tidak ada suara bahasa Indonesia. Musik dan efek adalah sintesis sementara.
-- Beban grafis naik dibanding v0.3: sekitar 11 ribu segitiga per pemain. Resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
-- Rambut, jari, dan lipatan kain masih sederhana. Animasi dibuat dari kode, bukan rekaman gerak manusia.
+- Beban grafis: sekitar 410 ribu segitiga per gambar pada kualitas penuh, termasuk bayangan. Kualitas HP memakai kepala dan rambut lebih ringan, dan resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
+- Latar kampung adalah lukisan yang ditempel pada bentuk 3D sederhana, jadi bisa terlihat datar dari sudut kamera rendah.
+- Animasi dibuat dari kode, bukan rekaman gerak manusia.
 - Di HP gim selalu mendatar. Bila layar terkunci tegak, tampilan diputar 90°.
 
 ## Pengujian

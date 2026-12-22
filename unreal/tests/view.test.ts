@@ -3,7 +3,8 @@ import { it, vi } from 'vitest';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
-Object.assign(globalThis, { matchMedia: () => ({ matches: false }), addEventListener: () => { }, document: { createElement: () => ({ getContext: () => ({}) }), createElementNS: () => ({}) } });
+const pen: object = new Proxy(() => { }, { get: () => pen, apply: () => pen, set: () => true });
+Object.assign(globalThis, { matchMedia: () => ({ matches: false }), addEventListener: () => { }, document: { createElement: () => ({ getContext: () => pen }), createElementNS: () => ({}) } });
 let clock = 0; vi.spyOn(performance, 'now').mockImplementation(() => clock);
 import { createMatch, step } from '../../src/sim/match';
 import type { Command, GameEvent, MatchState } from '../../src/sim/types';
@@ -11,9 +12,9 @@ import { flat, idx, actRow, HO, CH } from './rows';
 const seedR = (q: number) => () => (q = q * 16807 % 2147483647) / 2147483647;
 it('rekam tampilan', async () => {
   const { Stage } = await import('../../src/view/stage'), { Character } = await import('../../src/view/character'), { PEOPLE } = await import('../../src/view/people'), { LOOKS } = await import('../../src/view/looks'), { Director } = await import('../../src/view/camera'), { Input } = await import('../../src/input/input'), PZ = await import('../../src/view/poses'), { angDiff } = await import('../../src/sim/util'); void angDiff;
-  const dir = process.env.TRACE_DIR! + '/view'; mkdirSync(dir, { recursive: true }); const b = gunzipSync(readFileSync('src/assets/people/people.bin')), H = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()) as { id: string; rest: number[][]; wrist: number[][] }[];
-  const V = (a: number[]) => new THREE.Vector3(...a as [number, number, number]), geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.morphAttributes.position = [0, 1, 2, 3].map(() => new THREE.BufferAttribute(new Float32Array(9), 3)); return g; }; const T = new THREE.Texture();
-  for (const h of H) PEOPLE.set(h.id, { rest: h.rest.map(V), wrist: h.wrist.map(V), skin: geo(), cloth: geo(), gear: geo(), kit: T, bump: T, gearMap: T, skinMap: T });
+  const dir = process.env.TRACE_DIR! + '/view'; mkdirSync(dir, { recursive: true }); const b = gunzipSync(readFileSync('src/assets/people/anak.bin')), H = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()) as { id: string; rest: number[][]; wrist: number[][] }[];
+  const V = (a: number[]) => new THREE.Vector3(...a as [number, number, number]), geo = () => { const g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['skinIndex', 4], ['skinWeight', 4], ['aKind', 1]] as const) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), n)); return g; }; const T = new THREE.Texture();
+  for (const h of H) PEOPLE.set(h.id, { rest: h.rest.map(V), wrist: h.wrist.map(V), skin: geo(), cloth: geo(), fold: T, head: [0, 1.3, .08, .19], hem: .5 });
   const noop = new Proxy({}, { get: () => () => { } }), btns = ['pass', 'through', 'shoot', 'sprint', 'skill'] as const, camM = idx('match windup track goal intro');
   for (let m = 0; m < 6; m++) {
     const R = seedR(m * 91 + 5), teams = m % 2 ? [['ucup', 'rara', 'danu'], ['bima', 'adit', 'jabrik']] : [['bima', 'rara', 'jabrik'], ['ucup', 'adit', 'danu']], cfg = { teams: teams as never, duration: 30, difficulty: (m % 3) as 0, seed: m * 131 + 7, ctrl: [true, false] as [boolean, boolean] }; const s: MatchState = createMatch(cfg), out: string[] = [[...teams.flat().map(CH), cfg.duration, cfg.difficulty, cfg.seed, 1].join(' ')]; clock = 0; const input = new Input(() => s), cam = new Director(); let sx = 0, sz = 0;

@@ -87,7 +87,7 @@ void FActor::Apply(double dt)
 	const auto leg = [&](int a, int f, int ft, FV3 t, double side, double pitch) { child(a, FQ4()); ik(*R, B, a, f, r[ft], fwd, t, { side * .18 + std::sin(p.hry) * .6, .15, 1 }); B.p[ft] = B.p[f] + rot(B.q[f], r[ft] - r[f]); B.q[ft] = yxz(pitch, p.hry * .6 + side * .12, 0); };
 	leg(ThL, ShL, FtL, { p.flx, p.fly, p.flz }, 1, p.fpl); leg(ThR, ShR, FtR, { p.frx, p.fry, p.frz }, -1, p.fpr); (void)hq;
 	// kuncir berayun
-	const double cy = std::cos(RootYaw), sy = std::sin(RootYaw), mx = X - Px, mz = Z - Pz, vx = mx * cy - mz * sy, vz = mx * sy + mz * cy, d = dt > 0 ? std::min(dt, .033) : .016; Px = X; Pz = Z;
+	const double cy = std::cos(RootYaw), sy = std::sin(RootYaw), mx = X - Px, mz = Z - Pz, keep = mx * mx + mz * mz > .5 ? 0. : 1., vx = (mx * cy - mz * sy) * keep, vz = (mx * sy + mz * cy) * keep, d = dt > 0 ? std::min(dt, .033) : .016; Px = X; Pz = Z;
 	const double want = std::min(1.2, .1 + vz / d * .11 + std::max(0., -p.hy + .78) * 2); TailVx += ((want - TailX) * 90 - TailVx * 9) * d; TailX += TailVx * d; TailVz += ((-vx / d * .12 + p.hry * .4 - TailZ) * 90 - TailVz * 8) * d; TailZ += TailVz * d; child(Tail, qx(clampv(TailX, -.4, 1.5)) * qz(clampv(TailZ, -.9, .9)));
 	const FV3 o{ p.ox, p.oy, p.oz }; const FQ4 tilt = qx(p.tx) * qz(p.tz); for (int i = 0; i < NumBones; i++) { B.p[i] = o + rot(tilt, B.p[i]); B.q[i] = tilt * B.q[i]; }
 }

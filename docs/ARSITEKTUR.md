@@ -32,7 +32,7 @@ perangkat / AI / (nanti) jaringan
 
 ## Rendering
 
-- Arena: tanah berupa campuran rumput, tanah, dan garis kapur di shader; rumah, pagar, dan pohon digabung per material (`src/view/world.ts`). Pemain dibuat `tools/bake_people.py` dan dibaca dari `people.bin` (`src/view/people.ts`), satu kerangka 15 tulang untuk tiga mesh.
+- Arena: lukisan acuan diproyeksikan menjadi tekstur tanah dan latar (`tools/bake_arena.py`, `src/view/paintcam.ts`), ditambah rumput, pohon, sandal, dan warga 3D (`src/view/world.ts`). Badan dan baju pemain dibuat `tools/bake_anak.py` dan dibaca dari `anak.bin` (`people.ts`); kepala, rambut, dan wajah dibuat saat gim dimuat (`kepala.ts`, `faces.ts`). Semuanya memakai satu kerangka 15 tulang dan cel shading (`toon.ts`).
 - Animasi: pose prosedural dengan IK kaki dan tangan, bukan klip rekaman.
 
 # Rencana multiplayer

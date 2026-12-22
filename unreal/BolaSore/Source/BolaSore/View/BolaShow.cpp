@@ -13,7 +13,7 @@ void FCamera::Update(double dt, FV3 ball, double bvx, bool hasMe, double meX, do
 {
 	T += dt; double rate = 5, f = 30; const double wide = clampv((aspect - 1.6) / .6, 0, 1), base = aspect < 1 ? 42 : aspect < 1.45 ? 34 : 28 - wide * 4, half = std::tan(base * 3.14159265358979323846 / 360) * aspect * 21, lim = std::max(3., Pitch.hw + 3 - half);
 	const double fx = ball.x * .86 + std::max(0., ball.x - 7) * .55 + (hasMe ? meX * .14 : 0) + clampv(bvx * .16, -1.8, 1.8); Fx += (fx - Fx) * std::min(1., dt * 3.2); const double cx = clampv(Fx, -lim, lim + half * .5), bz = clampv(ball.z, -10, 10); FV3 mp = Pos, ml = Look; const FV3& s = Subject;
-	if (Mode == ECam::Match || (Calm && Mode != ECam::Intro)) { mp = { cx * .95, 8.3, 19.4 + bz * .5 }; ml = { cx, .45, -1.1 + bz * .66 }; f = base; }
+	if (Mode == ECam::Match || (Calm && Mode != ECam::Intro)) { double q = (bz + 1) / 9; q = q < 0 ? 0 : q > 1 ? 1 : q; const double far = 1 - q * q * (3 - 2 * q); mp = { cx * .95, 8.3 - far * .8, 19.4 + bz * .5 }; ml = { cx, .45, -1.1 + bz * .66 - far * 1.9 }; f = base; }
 	else if (Mode == ECam::Windup) { const double k = std::min(1., T / .8); mp = { s.x + Dir * (3.3 - k * .3), .72 + k * .08, s.z + 1.9 - k * .25 }; ml = { s.x + Dir * .1, .72, s.z - .1 }; f = 36 - k * 3; rate = 60; }
 	else if (Mode == ECam::Track) { mp = { ball.x - Dir * 4.6, 2.5, ball.z + 5.4 }; ml = { ball.x + Dir * 2.6, .85, ball.z * .7 }; f = 38; rate = 7; }
 	else if (Mode == ECam::Goal) { const double a = .35 + T * .16; mp = { s.x - Dir * std::sin(a) * 3.6, 1.35, s.z + std::cos(a) * 4.4 }; ml = { s.x, 1.05, s.z }; f = 32; rate = 4.5; }
