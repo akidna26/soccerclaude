@@ -6,7 +6,7 @@ Mengacu pada GDD v1.0. Yang bertanda *asumsi* bisa diubah.
 |---|---|---|---|
 | §11.2 | Jurus tidak lagi hanya lewat tombol L. Jurus adalah versi "tahan sampai emas" dari tombol yang sama; L tetap ada sebagai jalan pintas | Permintaan pemilik: pemetaan standar gim bola mobile | Diputuskan |
 | §11.2 | Lari & Skill di pojok, Umpan di kirinya, Terobosan di atas Umpan, Tembak di atas Lari. Tekel ada di tombol Lari | Tata letak FC Mobile menurut sumber komunitas | Diputuskan |
-| §11.2 | Saat bertahan, Ganti menempati letak Umpan dan Sliding menempati letak Tembak | Nama tombolnya terkonfirmasi, letak persisnya belum | Asumsi |
+| §11.2 | Saat bertahan: Ganti di letak Umpan, Sliding di letak Tembak, Bek ke-2 di letak Terobosan | Nama dan fungsi mengikuti tabel kontrol FC Mobile di FIFPlay (versi 2023-2024), letak persisnya belum | Asumsi |
 | §3.3 | Three.js, 3D penuh. Lukisan acuan diproyeksikan ke dunia | Mendekati gaya acuan sambil tetap jalan di browser | Menunggu validasi visual |
 | §13.2 | Danu menjadi kiper kedua | Enam karakter untuk 3 lawan 3 butuh dua kiper; statistik bertahannya tertinggi | Asumsi |
 | §13.2 | Nilai menyelamatkan dipisah dari nilai bertahan | Membedakan kiper dari bek | Asumsi |

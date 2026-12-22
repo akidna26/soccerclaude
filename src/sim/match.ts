@@ -14,7 +14,7 @@ export function createMatch(cfg: Config): MatchState {
   cfg.teams.forEach((list, team) => list.forEach(char => players.push({
     id: players.length, team: team as TeamId, role: CHARS[char].role, char, x: 0, z: 0, vx: 0, vz: 0, face: 0, stamina: 100, tired: false,
     st: 'move', t: 0, dur: 0, charge: 0, holdKind: null, pending: null, hit: false, iframe: 0, boost: 0, touchCd: 0,
-    diveZ: 0, diveY: 0, diveDir: 0, react: -1, beton: 0, receive: 0, ai: { next: 0, plan: null, tx: 0, tz: 0, press: false, saveTried: false },
+    diveZ: 0, diveY: 0, diveDir: 0, react: -1, beton: 0, rush: 0, go: 0, receive: 0, ai: { next: 0, plan: null, tx: 0, tz: 0, press: false, saveTried: false },
   })));
   const T = () => ({ score: 0, energy: ENERGY_START, shots: 0, onTarget: 0, saves: 0, tackles: 0, passes: 0, poss: 0 });
   const s: MatchState = { tick: 0, phase: 'kickoff', phaseT: 0, clock: cfg.duration, golden: false, kickTeam: 0, players, ball: newBall(), teams: [T(), T()], ctrl: [-1, -1], rng: cfg.seed | 0, cfg, scorer: -1 };
@@ -31,7 +31,7 @@ function kickoff(s: MatchState, team: TeamId) {
       if (p.role === 'keeper') { p.x = -d * (PITCH.hw - .9); p.z = 0; }
       else if (i++ === 0) { p.x = has ? -d * .5 : -d * 4.4; p.z = has ? 0 : -1.4; if (has) s.ball.owner = p.id; }
       else { p.x = has ? -d * 2.6 : -d * 7; p.z = has ? 3.6 : 2.4; }
-      Object.assign(p, { vx: 0, vz: 0, face: Math.atan2(d, 0), st: 'move', t: 0, charge: 0, holdKind: null, pending: null, iframe: 0, boost: 0, touchCd: 0, react: -1, beton: 0, receive: 0 });
+      Object.assign(p, { vx: 0, vz: 0, face: Math.atan2(d, 0), st: 'move', t: 0, charge: 0, holdKind: null, pending: null, iframe: 0, boost: 0, touchCd: 0, react: -1, beton: 0, rush: 0, go: 0, receive: 0 });
       p.stamina = Math.min(100, p.stamina + 30); p.ai.plan = null; p.ai.next = 0;
     }
     if (s.cfg.ctrl[t]) s.ctrl[t] = s.players.find(q => q.team === t && q.role === 'field')!.id;
@@ -125,6 +125,7 @@ function begin(s: MatchState, p: Player, k: Shot | null, ev: GameEvent[]) {
 function act(s: MatchState, p: Player, a: Action, c: Command, ev: GameEvent[]) {
   const b = s.ball, has = b.owner === p.id, can = (slot: 'shoot' | 'through' | 'skill') => { const j = CHARS[p.char].jurus[slot]; return !!j && s.teams[p.team].energy >= JURUS[j].cost; };
   if (a.t === 'switch') { if (s.ctrl[p.team] === p.id && !has) switchCtrl(s, p.team, ev); return; }
+  if (a.t === 'rush') { const k = s.players.find(q => q.team === p.team && q.role === 'keeper')!; if (!has && k.st === 'move') k.rush = 1.8; return; }
   if (a.t === 'save') { keeperJurus(s, p.team, ev); return; }
   if (p.st !== 'move' && p.st !== 'hold') return;
   switch (a.t) {
@@ -132,7 +133,7 @@ function act(s: MatchState, p: Player, a: Action, c: Command, ev: GameEvent[]) {
       if (!has) return; if (p.st === 'hold') return act(s, p, { t: 'pass', lob: true }, c, ev);
       begin(s, p, shotFrom(s, p, { ...a, jurus: a.jurus && can('shoot') }, c), ev); break;
     case 'pass': case 'through':
-      if (!has) return; begin(s, p, passFrom(s, p, a.t === 'through' ? { ...a, jurus: a.jurus && can('through') } : a, c), ev); break;
+      if (!has) return; if (a.t === 'pass' && a.go) p.go = 1.7; begin(s, p, passFrom(s, p, a.t === 'through' ? { ...a, jurus: a.jurus && can('through') } : a, c), ev); break;
     case 'fake':
       if (!has) return; p.charge = 0; p.iframe = .25; ev.push({ e: 'fake', by: p.id });
       for (const q of s.players) if (q.team !== p.team && q.st === 'move' && Math.hypot(q.x - p.x, q.z - p.z) < (q.role === 'keeper' ? 9 : 2.6) && rnd(s) < .55) { setSt(q, 'stumble', .32); q.vx *= .2; q.vz *= .2; }
@@ -159,6 +160,12 @@ export function switchCtrl(s: MatchState, team: TeamId, ev: GameEvent[]) {
   const cur = s.ctrl[team], list = s.players.filter(q => q.team === team && q.role === 'field' && q.id !== cur); if (!list.length) return;
   list.sort((a, b) => Math.hypot(a.x - s.ball.x, a.z - s.ball.z) - Math.hypot(b.x - s.ball.x, b.z - s.ball.z)); s.ctrl[team] = list[0].id; ev.push({ e: 'switch', to: list[0].id });
 }
+/** Titik jaga: di antara pembawa bola dan gawang sendiri. */
+function mark(p: Player, o: Player) { const gx = -dirOf(p.team) * PITCH.hw - o.x, gd = Math.hypot(gx, o.z) || 1, tx = o.x + gx / gd * .75 + o.vx * .22 - p.x, tz = o.z - o.z / gd * .75 + o.vz * .22 - p.z, d = Math.hypot(tx, tz) || 1, g = Math.min(1, d / .5); return { x: tx / d * g, z: tz / d * g, d }; }
+function rushes(s: MatchState, ev: GameEvent[]) {
+  const b = s.ball; if (b.owner < 0) return; const o = s.players[b.owner]; if (o.st === 'hold') return;
+  for (const k of s.players) if (k.rush > 0 && k.team !== o.team && k.st === 'move' && Math.hypot(b.x - k.x, b.z - k.z) < .8) { k.rush = 0; if (o.iframe <= 0 && rnd(s) < .75) { ev.push({ e: 'tackleWin', by: k.id, on: o.id, slide: false }); o.pending = null; o.charge = 0; o.holdKind = null; o.touchCd = .7; setSt(o, 'stumble', .5); take(s, k, ev); } else { ev.push({ e: 'tackleMiss', by: k.id }); setSt(k, 'fall', .8); } return; }
+}
 function keeperJurus(s: MatchState, team: TeamId, ev: GameEvent[]) {
   const k = s.players.find(q => q.team === team && q.role === 'keeper')!, j = CHARS[k.char].jurus.save; if (!j || k.beton > 0 || !threat(s, team) || s.teams[team].energy < JURUS[j].cost) return;
   if (k.st === 'fall' || k.st === 'dive') return;
@@ -169,7 +176,7 @@ function keeperJurus(s: MatchState, team: TeamId, ev: GameEvent[]) {
 // ------------------------------------------------------------------ movement
 function movePlayer(s: MatchState, p: Player, c: Command) {
   const S = st(p), dt = TICK, has = s.ball.owner === p.id; p.t += dt;
-  p.iframe = Math.max(0, p.iframe - dt); p.boost = Math.max(0, p.boost - dt); p.touchCd = Math.max(0, p.touchCd - dt); p.receive = Math.max(0, p.receive - dt); if (p.beton > 0) p.beton = Math.max(0, p.beton - dt);
+  p.iframe = Math.max(0, p.iframe - dt); p.boost = Math.max(0, p.boost - dt); p.touchCd = Math.max(0, p.touchCd - dt); p.receive = Math.max(0, p.receive - dt); p.rush = Math.max(0, p.rush - dt); p.go = Math.max(0, p.go - dt); if (p.beton > 0) p.beton = Math.max(0, p.beton - dt);
   let mx = c.mx, mz = c.mz; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; }
   const mag = Math.min(1, m); let v = 0, acc = 26;
   switch (p.st) {
@@ -293,7 +300,10 @@ function keepers(s: MatchState, ev: GameEvent[]) {
 }
 function goalLine(s: MatchState, px: number, py: number, pz: number, ev: GameEvent[]) {
   const b = s.ball; if (b.owner >= 0) { return; } const side = Math.sign(b.x), hw = PITCH.hw;
-  if (Math.abs(b.x) < hw || Math.abs(px) >= hw) return;
+  if (Math.abs(b.x) < hw) return;
+  if (Math.abs(px) >= hw) { // bola lepas saat sudah di belakang garis (direbut di sana): tetap keluar, jangan sampai laga macet
+    if (Math.abs(b.x) > hw + .4) { s.phase = 'out'; s.phaseT = 0; s.kickTeam = side > 0 ? 1 : 0; ev.push({ e: 'out', team: side > 0 ? 0 : 1, near: false }); b.shot = null; b.pass = null; } return;
+  }
   const t = (hw - Math.abs(px)) / (Math.abs(b.x) - Math.abs(px) || 1), z = lerp(pz, b.z, t), y = lerp(py, b.y, t), team = (side > 0 ? 0 : 1) as TeamId;
   if (Math.abs(Math.abs(z) - PITCH.goalHalf) < .17 && y < .34 && !(b.shot && b.shot.force > .5)) { // kena sandal
     ev.push({ e: 'post', x: side * hw, z: Math.sign(z) * PITCH.goalHalf }); b.x = side * (hw - .05); b.vx *= -.45; b.vz += (rnd(s) - .5) * 4; b.vy = 1.5 + rnd(s) * 2; b.aT = 0; b.shot = null; return;
@@ -319,11 +329,14 @@ export function step(s: MatchState, cmds: Partial<Record<TeamId, Command>>): Gam
       const c = { ...h };
       if (Math.hypot(c.mx, c.mz) < .15 && s.ball.owner < 0 && p.receive > 0) { const m = meet(s, p), d = Math.hypot(m.x - p.x, m.z - p.z) || 1; if (d > .15) { c.mx = (m.x - p.x) / d; c.mz = (m.z - p.z) / d; c.sprint = d > 1.5; } }
       const o = s.ball.owner >= 0 ? s.players[s.ball.owner] : null;
-      if (c.press && o && o.team !== p.team && o.st !== 'hold') { // Press: menutup sisi gawang sambil tetap bisa dikemudikan
-        const gx = -dirOf(p.team) * PITCH.hw - o.x, gd = Math.hypot(gx, o.z) || 1, tx = o.x + gx / gd * .75 + o.vx * .22 - p.x, tz = o.z - o.z / gd * .75 + o.vz * .22 - p.z, d = Math.hypot(tx, tz) || 1;
-        if (d < 4.5) { const k = Math.hypot(c.mx, c.mz) > .15 ? .6 : 1, g = Math.min(1, d / .5); c.mx = lerp(c.mx, tx / d * g, k); c.mz = lerp(c.mz, tz / d * g, k); c.sprint = d > .9; }
-      }
+      if (c.press && o && o.team !== p.team && o.st !== 'hold') { const m = mark(p, o); if (m.d < 4.5) { const k = Math.hypot(c.mx, c.mz) > .15 ? .6 : 1; c.mx = lerp(c.mx, m.x, k); c.mz = lerp(c.mz, m.z, k); c.sprint = m.d > .9; } }
       return c;
+    }
+    if (h) { // perintah untuk rekan yang tidak dikendalikan
+      const b = s.ball, o = b.owner >= 0 ? s.players[b.owner] : null;
+      if (h.second && p.role === 'field' && o && o.team !== p.team && o.st !== 'hold') { const m = mark(p, o); return { mx: m.x, mz: m.z, sprint: m.d > .9, hold: null, act: Math.hypot(b.x - p.x, b.z - p.z) < 1.2 && p.st === 'move' && rnd(s) < .02 ? { t: 'tackle' } : undefined }; }
+      if (p.rush > 0 && p.role === 'keeper' && !b.shot && b.owner !== p.id && o?.team !== p.team) { const dx = b.x + b.vx * .1 - p.x, dz = b.z + b.vz * .1 - p.z, d = Math.hypot(dx, dz) || 1; return { mx: dx / d, mz: dz / d, sprint: true, hold: null }; }
+      if (p.go > 0 && p.role === 'field' && b.owner !== p.id && p.receive <= 0 && o?.team === p.team && Math.abs(p.x) < PITCH.hw - 2.5) return { mx: dirOf(p.team), mz: clamp(-p.z * .05, -.3, .3), sprint: true, hold: null };
     }
     return aiCommand(s, p);
   });
@@ -337,7 +350,7 @@ export function step(s: MatchState, cmds: Partial<Record<TeamId, Command>>): Gam
     const a = s.players[i], c = s.players[j]; const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz) || .01; if (d < .62) { const wa = st(c).defend + 30, wc = st(a).defend + 30, q = (.62 - d) / d / (wa + wc); a.x -= dx * q * wa; a.z -= dz * q * wa; c.x += dx * q * wc; c.z += dz * q * wc; }
   }
   const b = s.ball, px = b.x, py = b.y, pz = b.z; stepBall(s, ev);
-  if (live) { tackles(s, ev); keepers(s, ev); possession(s, ev); goalLine(s, px, py, pz, ev);
+  if (live) { tackles(s, ev); rushes(s, ev); keepers(s, ev); possession(s, ev); goalLine(s, px, py, pz, ev);
     if (b.shot && (b.shot.age > 2.2 || Math.hypot(b.vx, b.vz) < 5)) b.shot = null;
     if (b.owner >= 0 && s.phase === 'play' && Math.abs(b.x) > PITCH.hw + .3 && s.players[b.owner].st !== 'hold') { s.phase = 'out'; s.phaseT = 0; s.kickTeam = b.x > 0 ? 1 : 0; b.owner = -1; ev.push({ e: 'out', team: b.x > 0 ? 0 : 1, near: false }); }
   } else if (b.owner >= 0) possession(s, ev);

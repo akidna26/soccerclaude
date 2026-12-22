@@ -12,13 +12,13 @@ export interface CharDef { id: CharId; name: string; archetype: string; weak: st
 export type Action =
   | { t: 'shoot'; mode: 'normal' | 'finesse' | 'chip'; jurus: boolean }
   | { t: 'fake' }
-  | { t: 'pass'; lob: boolean }
+  | { t: 'pass'; lob: boolean; go?: boolean }
   | { t: 'through'; lob: boolean; jurus: boolean }
   | { t: 'skill'; dx: number; dz: number; jurus: boolean }
-  | { t: 'tackle' } | { t: 'slide' } | { t: 'switch' } | { t: 'save' };
+  | { t: 'tackle' } | { t: 'slide' } | { t: 'switch' } | { t: 'rush' } | { t: 'save' };
 
 /** One tick of intent. Keyboard, touch, gamepad, AI and (later) the network all produce this. */
-export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action; /** Tahan Lari saat bertahan: menempel pembawa bola. */ press?: boolean }
+export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action; /** Tahan Lari saat bertahan: menempel pembawa bola. */ press?: boolean; /** Tahan Bek ke-2: rekan ikut menekan pembawa bola. */ second?: boolean }
 
 export type PState = 'move' | 'windup' | 'kick' | 'tackle' | 'slide' | 'skill' | 'stumble' | 'fall' | 'dive' | 'wall' | 'hold';
 
@@ -33,6 +33,8 @@ export interface Player {
   iframe: number; boost: number; touchCd: number;
   diveZ: number; diveY: number; diveDir: number; react: number;
   beton: number;           // remaining window of a keeper jurus
+  rush: number;            // kiper maju menyongsong bola
+  go: number;              // lari ke depan setelah mengumpan
   receive: number;         // seconds of "running onto a pass" assist
   ai: AiMemory;
 }

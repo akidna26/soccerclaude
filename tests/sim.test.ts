@@ -30,12 +30,20 @@ describe('aksi', () => {
   it('tanpa tenaga, jurus turun jadi tembakan biasa', () => { const s = solo(); s.teams[0].energy = 5; step(s, { 0: cmd({ act: { t: 'shoot', mode: 'normal', jurus: true } }) }); const ev = run(s, 30, () => ({ 0: cmd() })); expect(ev.some(e => e.e === 'jurus')).toBe(false); expect(s.teams[0].shots).toBe(1); });
   it('umpan sampai ke rekan dan kontrol ikut pindah', () => { const s = solo('adit'); const ev = [...step(s, { 0: cmd({ mx: -.6, mz: .8, act: { t: 'pass', lob: false } }) }), ...run(s, 90, () => ({ 0: cmd() }))]; expect(s.ctrl[0]).toBe(1); expect(ev.some(e => e.e === 'trap' && e.by === 1)).toBe(true); });
   it('ganti pemain memindahkan kontrol', () => { const s = solo(); s.ball.owner = 3; s.ball.x = -12; const a = s.ctrl[0]; step(s, { 0: cmd({ act: { t: 'switch' } }) }); expect(s.ctrl[0]).not.toBe(a); });
+  const foe = (x: number) => { const s = solo(); const o = s.players[3]; o.x = x; o.z = 0; s.ball.owner = 3; s.ball.last = 3; s.ball.lastTeam = 1; s.ball.x = x - .5; s.ball.z = 0; return s; };
+  it('Bek ke-2: rekan mendekati pembawa bola', () => { const gap = (second: boolean) => { const s = foe(-2); s.players[3].st = 'stumble'; s.players[3].dur = 9; s.players[0].x = 9; s.players[1].x = 3; s.players[1].z = 6; let m = 99; for (let i = 0; i < 70 && s.ball.owner === 3; i++) { step(s, { 0: cmd({ second }) }); m = Math.min(m, Math.hypot(s.players[1].x - s.players[3].x, s.players[1].z - s.players[3].z)); } return m; }; expect(gap(true)).toBeLessThan(1.6); expect(gap(true)).toBeLessThan(gap(false)); });
+  it('kiper maju meninggalkan garis gawang', () => { const s = foe(-10.5); const k = s.players[2], x = k.x; step(s, { 0: cmd({ act: { t: 'rush' } }) }); expect(k.rush).toBeGreaterThan(0); let far = 0; for (let i = 0; i < 45; i++) { step(s, { 0: cmd() }); far = Math.max(far, k.x - x); } expect(far).toBeGreaterThan(1); });
+  it('umpan lalu lari: pengumpan berlari ke depan', () => { const s = solo('adit', -3); s.players[1].x = -1; const x = s.players[0].x; step(s, { 0: cmd({ mx: .4, mz: .9, act: { t: 'pass', lob: false, go: true } }) }); run(s, 70, () => ({ 0: cmd() })); expect(s.players[0].x - x).toBeGreaterThan(2); });
   it('jurus kiper butuh ancaman nyata', () => { const s = solo(); const e = s.teams[0].energy; step(s, { 0: cmd({ act: { t: 'save' } }) }); expect(s.teams[0].energy).toBeGreaterThanOrEqual(e); });
 });
 describe('arsitektur', () => {
   it('snapshot diputar ulang dengan hasil identik', () => { const a = createMatch(cfg()); run(a, 900); const b = snapshot(a); run(a, 1500); run(b, 1500); expect(b).toEqual(a); });
 });
 describe('AI lawan AI', () => {
+  it('bola tidak pernah telantar, juga saat pemain manusia diam atau asal gerak', () => {
+    let worst = 0; for (let sd = 0; sd < 120; sd++) { const s = createMatch(cfg({ seed: sd * 31 + 1, difficulty: sd % 3 as 0, ctrl: [true, false] })); let loose = 0, c = cmd(), n = 0; while (s.phase !== 'end' && n < 12000) { if (sd % 2 && n % 40 === 0) c = cmd({ mx: Math.sin(n * sd), mz: Math.cos(n * sd * 1.3) }); n++; step(s, { 0: c }); loose = s.phase === 'play' && s.ball.owner < 0 ? loose + 1 : 0; worst = Math.max(worst, loose / 60); } }
+    expect(worst).toBeLessThan(8);
+  }, 60000);
   it('60 laga selesai, seimbang, tanpa bola hilang atau jurus auto-gol', () => {
     let g = 0, shots = 0, sv = 0, w = [0, 0], tk = 0, js = 0, jg = 0, js2: Record<string, number[]> = {}, passes = 0, ic = 0;
     for (let i = 0; i < 60; i++) {

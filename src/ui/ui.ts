@@ -7,14 +7,14 @@ import { pt } from './view';
 export const $ = <T extends HTMLElement = HTMLElement>(q: string, r: ParentNode = document) => r.querySelector(q) as T;
 const I: Record<string, string> = {
   ball: '<circle cx="12" cy="12" r="8.6"/><path d="M12 8.3l3.4 2.5-1.3 4h-4.2l-1.3-4zM12 3.6v4.7M15.4 10.8l4.6-1.6M14.1 14.8l2.6 4M9.9 14.8l-2.6 4M8.6 10.8L4 9.2"/>',
-  pass: '<path d="M4 17c4-8 10-9 15-8M14.5 5l5 4-4 5"/>', through: '<path d="M4 12h13M12.5 6.5L18 12l-5.5 5.5M21 5v14"/>', sprint: '<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>', swap: '<path d="M4 9h14l-4-4M20 15H6l4 4"/>', tackle: '<path d="M5 5l5 5M19 5l-5 5M12 13v7M8 16l4 4 4-4"/>', slide: '<path d="M3 18h18M6 14l6-1 7-5M13 13l3 5"/>', save: '<path d="M7 20v-6L4.5 9.500M7 14V5.500M10.300 12V4M13.600 12V4.500M17 13V7M7 20h9c1-2 1-4 1-7"/>',
+  second: '<circle cx="8" cy="7" r="3"/><path d="M3 19c0-5 2-7 5-7s5 2 5 7M18 8v8M14.500 12h7"/>', pass: '<path d="M4 17c4-8 10-9 15-8M14.5 5l5 4-4 5"/>', through: '<path d="M4 12h13M12.5 6.5L18 12l-5.5 5.5M21 5v14"/>', sprint: '<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>', swap: '<path d="M4 9h14l-4-4M20 15H6l4 4"/>', tackle: '<path d="M5 5l5 5M19 5l-5 5M12 13v7M8 16l4 4 4-4"/>', slide: '<path d="M3 18h18M6 14l6-1 7-5M13 13l3 5"/>', save: '<path d="M7 20v-6L4.5 9.500M7 14V5.500M10.300 12V4M13.600 12V4.500M17 13V7M7 20h9c1-2 1-4 1-7"/>',
 };
 const svg = (k: string) => `<svg viewBox="0 0 24 24">${I[k]}</svg>`;
 type Lab = [string, string]; const LAB: Record<string, Record<Btn, Lab>> = {
-  attack: { shoot: ['Tembak', 'ball'], pass: ['Umpan', 'pass'], through: ['Terobosan', 'through'], sprint: ['Lari & Skill', 'sprint'] }, defend: { shoot: ['Sliding', 'slide'], pass: ['Ganti', 'swap'], through: ['', 'through'], sprint: ['Lari & Tekel', 'tackle'] },
-  keeper: { shoot: ['Buang', 'ball'], pass: ['Umpan', 'pass'], through: ['Terobosan', 'through'], sprint: ['Lari', 'sprint'] }, save: { shoot: ['Tangkis!', 'save'], pass: ['Ganti', 'swap'], through: ['', 'through'], sprint: ['Lari & Tekel', 'tackle'] },
+  attack: { shoot: ['Tembak', 'ball'], pass: ['Umpan', 'pass'], through: ['Terobosan', 'through'], sprint: ['Lari & Skill', 'sprint'] }, defend: { shoot: ['Sliding', 'slide'], pass: ['Ganti', 'swap'], through: ['Bek ke-2', 'second'], sprint: ['Lari & Tekel', 'tackle'] },
+  keeper: { shoot: ['Buang', 'ball'], pass: ['Umpan', 'pass'], through: ['Terobosan', 'through'], sprint: ['Lari', 'sprint'] }, save: { shoot: ['Tangkis!', 'save'], pass: ['Ganti', 'swap'], through: ['Bek ke-2', 'second'], sprint: ['Lari & Tekel', 'tackle'] },
 };
-const G: Record<string, Partial<Record<Btn, [string, string, string]>>> = { attack: { shoot: ['Cungkil', 'Melengkung', 'Tipuan'], pass: ['Lambung', '', ''], through: ['Lambung', '', ''], sprint: ['Geser: skill', '', ''] }, keeper: { pass: ['Lambung', '', ''] } };
+const G: Record<string, Partial<Record<Btn, [string, string, string]>>> = { attack: { shoot: ['Cungkil', 'Melengkung', 'Tipuan'], pass: ['Lambung', 'Umpan + lari', ''], through: ['Lambung', '', ''], sprint: ['Geser: skill', '', ''] }, keeper: { pass: ['Lambung', '', ''] }, defend: { through: ['', 'Kiper maju', ''] }, save: { through: ['', 'Kiper maju', ''] } };
 const KEY: Record<Btn, string> = { shoot: 'K', pass: 'J', through: 'E', sprint: 'Shift' };
 
 export class Hud {
@@ -83,7 +83,7 @@ export function pickScreen(S: Setup, focus: CharId, img: (c: CharId) => string) 
 }
 export function helpScreen(back: string) {
   show(`<div class="sc sheet"><div class="panel"><div class="hd"><h2 class="d">Cara main</h2><button class="btn go d" data-a="${back}">Mengerti</button></div><table class="help"><tr><th>Tombol</th><th>Menyerang</th><th>Bertahan</th><th>Keyboard</th></tr>
-  <tr><td>Tembak</td><td>Ketuk atau tahan. Geser atas: cungkil, bawah: melengkung, samping: tipuan.</td><td>Sliding. Jadi Tangkis saat gawang terancam.</td><td>K</td></tr><tr><td>Umpan</td><td>Umpan ke arah stik. Geser atas: lambung.</td><td>Ganti pemain</td><td>J · Q</td></tr><tr><td>Terobosan</td><td>Umpan ke ruang kosong di depan teman.</td><td></td><td>E</td></tr><tr><td>Lari & Skill</td><td>Tahan: ngebut. Geser: gocek.</td><td>Ketuk: tekel. Tahan: ngebut dan menempel lawan.</td><td>Shift · H · Spasi</td></tr>
+  <tr><td>Tembak</td><td>Ketuk atau tahan. Geser atas: cungkil, bawah: melengkung, samping: tipuan.</td><td>Sliding. Jadi Tangkis saat gawang terancam.</td><td>K</td></tr><tr><td>Umpan</td><td>Umpan ke arah stik. Geser atas: lambung, bawah: umpan lalu lari.</td><td>Ganti pemain</td><td>J · Q</td></tr><tr><td>Terobosan</td><td>Umpan ke ruang kosong di depan teman.</td><td>Bek ke-2. Tahan: teman ikut menekan. Geser bawah: kiper maju.</td><td>E · R</td></tr><tr><td>Lari & Skill</td><td>Tahan: ngebut. Geser: gocek.</td><td>Ketuk: tekel. Tahan: ngebut dan menempel lawan.</td><td>Shift · H · Spasi</td></tr>
   <tr><td>Jurus</td><td colspan="2">Tahan Tembak atau Terobosan sampai bar emas, lalu lepas. Ucup: geser Lari & Skill ke atas.</td><td>L</td></tr></table>
   <p>Gol sah kalau bola lewat di antara dua sandal dan di bawah dua meter. Tidak ada out samping: bola mantul dari pagar. Bola lewat garis belakang jadi milik kiper. Seri dilanjut Gol Emas.</p><p>Gamepad: A oper, B tembak, Y terobos, X lambung, RT lari, RB+B melengkung, LT jurus, stik kanan gocek.</p></div></div>`);
 }

@@ -28,8 +28,8 @@ Tata letak mengikuti FC Mobile: stik di kiri; **Lari & Skill** di pojok kanan ba
 |---|---|---|---|---|
 | Pojok kanan bawah | **Lari & Skill**: tahan lari, geser gocek | **Lari & Tekel**: ketuk tekel, tahan menempel lawan | Shift; H gocek, Spasi tekel | RT; stik kanan |
 | Atas Lari | **Tembak**: ketuk/tahan. Geser atas cungkil, bawah melengkung, samping tipuan | **Sliding**, jadi **Tangkis** saat gawang terancam | K | B |
-| Kiri Lari | **Umpan**: geser atas lambung | **Ganti** pemain | J; Q | A; LB |
-| Atas Umpan | **Terobosan**: geser atas lambung | – | E | Y |
+| Kiri Lari | **Umpan**: geser atas lambung, bawah umpan lalu lari | **Ganti** pemain | J; Q | A; LB |
+| Atas Umpan | **Terobosan**: geser atas lambung | **Bek ke-2**: tahan agar teman ikut menekan, geser bawah kiper maju | E; R kiper maju | Y |
 
 Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, lalu lepas.
 
@@ -72,7 +72,7 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 
 | Perintah | Isi | Hasil 22 Des 2026 |
 |---|---|---|
-| `npm test` | 13 uji simulasi: gol, sandal, restart, jurus, snapshot, 60 laga penuh | 13 lulus |
+| `npm test` | 17 uji simulasi: gol, sandal, restart, jurus, snapshot, 60 laga penuh | 17 lulus |
 | `npm run build && npm run test:e2e` | Keyboard dan multi-sentuh di Chromium: gerak, oper, tembak, jurus, bertahan, layar terkunci tegak, atur tombol, jeda, hasil, main lagi | Semua lulus |
 | `tools/probe.sh` | 50 laga AI lawan AI untuk tiap susunan tim | Lihat di bawah |
 
