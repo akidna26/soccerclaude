@@ -30,6 +30,7 @@ Mengacu pada GDD v1.0. Yang bertanda *asumsi* bisa diubah.
 
 | Versi | Tanggal | Isi |
 |---|---|---|
+| 0.6 | 2026-12-22 | Umpan balik pemilik: pemain 3D masih jauh dari acuan, jadi diganti semi-animasi 2D. Pemain sekarang gambar anime yang selalu menghadap kamera di lapangan 3D; simulasi dan kontrol tidak berubah. Versi C++ masih memakai pemain 3D v0.5 |
 | 0.5 | 2026-12-22 | Umpan balik pemilik: suasana kampung v0.3 kembali di lapangan yang luas, keenam pemain dibuat ulang bergaya anime |
 | 0.4 | 2026-12-22 | Umpan balik pemilik: lima tombol satu fungsi, lapangan lebih luas, gol lebih jarang, pemain dan kampung realistis |
 | 0.3 | 2026-12-22 | Umpan balik pemilik: tombol disusun ulang mengikuti FC Mobile, selalu mendatar di HP, animasi berpegas dengan kecondongan dan gerak lanjutan, momentum lari, beban grafis HP turun |
