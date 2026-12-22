@@ -33,7 +33,7 @@ perangkat / AI / (nanti) jaringan
 ## Rendering
 
 - Arena: lukisan acuan diproyeksikan menjadi tekstur tanah dan latar (`tools/bake_arena.py`, `src/view/paintcam.ts`), ditambah rumput, pohon, sandal, dan warga 3D (`src/view/world.ts`). Pemain adalah papan gambar 2D (`sprite.ts`) dari atlas `tools/bake_sprite.py`; bingkai dipilih di `stage.ts` dari keadaan simulasi, dan bayangannya dijatuhkan papan kedua yang menghadap matahari. Badan dan baju warga dibuat `tools/bake_anak.py` dan dibaca dari `anak.bin` (`people.ts`); kepala, rambut, dan wajah dibuat saat gim dimuat (`kepala.ts`, `faces.ts`). Semuanya memakai satu kerangka 15 tulang dan cel shading (`toon.ts`).
-- Animasi pemain: 4 bingkai lari dan 8–10 pose kunci, ditambah regang-gepeng dan kemiringan dari kode. Warga memakai pose prosedural 3D.
+- Animasi pemain (`boneka.ts`): tubuh, lengan, dan kaki dipotong dari satu gambar, dibengkokkan halus di sendi, digerakkan kurva berulang, dan tapak terendah selalu menempel tanah. Pose jurus, tekel luncur, jatuh, terbang, dan peluk bola tetap gambar utuh. Warga memakai pose prosedural 3D.
 
 # Rencana multiplayer
 

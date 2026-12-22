@@ -18,7 +18,7 @@ npm install
 npm run dev
 ```
 
-`npm run build` menghasilkan satu berkas, `dist/index.html` (sekitar 5,7 MB), yang bisa dibuka langsung tanpa server.
+`npm run build` menghasilkan satu berkas, `dist/index.html` (sekitar 5 MB), yang bisa dibuka langsung tanpa server.
 
 ## Kontrol
 
@@ -69,9 +69,9 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 - **Gamepad belum diuji dengan perangkat fisik.**
 - Belum ada playtest manusia. Tingkat kesulitan dan serunya laga masih dugaan.
 - Suara karakter memakai text-to-speech bawaan perangkat, dan diam bila tidak ada suara bahasa Indonesia. Musik dan efek adalah sintesis sementara.
-- Beban grafis: sekitar 145 ribu segitiga per gambar pada kualitas penuh, termasuk bayangan. Resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
+- Beban grafis: sekitar 160 ribu segitiga per gambar pada kualitas penuh, termasuk bayangan. Resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
 - Latar kampung adalah lukisan yang ditempel pada bentuk 3D sederhana, jadi bisa terlihat datar dari sudut kamera rendah.
-- Animasi lari hanya 4 bingkai setengah langkah: kaki bergerak, tetapi ayunan lengan belum bergantian. Belum ada gambar tampak depan dan belakang, jadi lari ke arah kamera tetap tampak samping.
+- Pemain hanya punya gambar tampak samping, jadi lari ke arah atau menjauhi kamera tetap tampak samping.
 - Di HP gim selalu mendatar. Bila layar terkunci tegak, tampilan diputar 90°.
 
 ## Pengujian

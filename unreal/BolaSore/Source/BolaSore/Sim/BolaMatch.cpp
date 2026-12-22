@@ -37,8 +37,8 @@ static void kickoff(FState& s, int team)
 		{
 			if (p.team != t) continue;
 			if (p.role == ERole::Keeper) { p.x = -d * (Pitch.hw - .9); p.z = 0; }
-			else if (i++ == 0) { firstField = p.id; p.x = has ? -d * .5 : -d * 5.5; p.z = has ? 0 : -1.8; if (has) s.ball.owner = p.id; }
-			else { p.x = has ? -d * 3.4 : -d * 9.5; p.z = has ? 4.8 : 3; }
+			else if (i++ == 0) { firstField = p.id; p.x = has ? -d * .5 : -d * 7; p.z = has ? 0 : -2.4; if (has) s.ball.owner = p.id; }
+			else { p.x = has ? -d * 4.2 : -d * 12.5; p.z = has ? 6 : 4; }
 			p.vx = p.vz = 0; p.face = std::atan2(d, 0.); p.st = ESt::Move; p.t = 0; endCharge(p); p.pending.on = false; p.iframe = p.boost = p.touchCd = 0; p.react = -1; p.beton = p.guard = p.rush = p.go = p.receive = 0;
 			p.stamina = std::min(100., p.stamina + 30); p.ai.plan.on = false; p.ai.next = 0;
 		}
@@ -133,7 +133,7 @@ static void switchCtrl(FState& s, int team, FEvents& ev)
 static void clearBall(FState& s, FPlayer& p, const FCommand& c, FEvents& ev)
 {
 	FBall& b = s.ball; const double dir = DirOf(p.team); const bool stick = hyp(c.mx, c.mz) > .3 && c.mx * dir > -.2;
-	const double tx = clampd(p.x + dir * 13, 3 - Pitch.hw, Pitch.hw - 3), tz = clampd(stick ? p.z + c.mz * 8 : p.z + orv(sgn(p.z), 1) * 3, 1 - Pitch.hd, Pitch.hd - 1);
+	const double tx = clampd(p.x + dir * 16, 3 - Pitch.hw, Pitch.hw - 3), tz = clampd(stick ? p.z + c.mz * 8 : p.z + orv(sgn(p.z), 1) * 3, 1 - Pitch.hd, Pitch.hd - 1);
 	b.y = std::max(b.y, .2); launch(b, tx, .4, tz, clampd(hyp(tx - b.x, tz - b.z) / .95, 9, 15), 0); b.last = p.id; b.lastTeam = p.team; b.pass.on = b.shot.on = false; p.touchCd = .5; p.face = std::atan2(tx - p.x, tz - p.z); setSt(p, ESt::Kick, .25); energy(s, p.team, 3);
 	FEvent e = mk(EEv::Kick, p.id); e.power = .7; e.flag = true; ev.push_back(e); ev.push_back(mk(EEv::Clear, p.id));
 }

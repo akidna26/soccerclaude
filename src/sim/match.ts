@@ -29,8 +29,8 @@ function kickoff(s: MatchState, team: TeamId) {
     for (const p of s.players.filter(q => q.team === t)) {
       const has = t === team;
       if (p.role === 'keeper') { p.x = -d * (PITCH.hw - .9); p.z = 0; }
-      else if (i++ === 0) { p.x = has ? -d * .5 : -d * 5.5; p.z = has ? 0 : -1.8; if (has) s.ball.owner = p.id; }
-      else { p.x = has ? -d * 3.4 : -d * 9.5; p.z = has ? 4.8 : 3; }
+      else if (i++ === 0) { p.x = has ? -d * .5 : -d * 7; p.z = has ? 0 : -2.4; if (has) s.ball.owner = p.id; }
+      else { p.x = has ? -d * 4.2 : -d * 12.5; p.z = has ? 6 : 4; }
       Object.assign(p, { vx: 0, vz: 0, face: Math.atan2(d, 0), st: 'move', t: 0, charge: 0, holdKind: null, pending: null, iframe: 0, boost: 0, touchCd: 0, react: -1, beton: 0, guard: 0, rush: 0, go: 0, receive: 0 });
       p.stamina = Math.min(100, p.stamina + 30); p.ai.plan = null; p.ai.next = 0;
     }
@@ -167,7 +167,7 @@ function act(s: MatchState, p: Player, a: Action, c: Command, ev: GameEvent[]) {
 }
 /** Halau: buang bola liar jauh ke depan, menjauhi gawang sendiri. */
 function clearBall(s: MatchState, p: Player, c: Command, ev: GameEvent[]) {
-  const b = s.ball, dir = dirOf(p.team), stick = Math.hypot(c.mx, c.mz) > .3 && c.mx * dir > -.2; const tx = clamp(p.x + dir * 13, 3 - PITCH.hw, PITCH.hw - 3), tz = clamp(stick ? p.z + c.mz * 8 : p.z + (Math.sign(p.z) || 1) * 3, 1 - PITCH.hd, PITCH.hd - 1);
+  const b = s.ball, dir = dirOf(p.team), stick = Math.hypot(c.mx, c.mz) > .3 && c.mx * dir > -.2; const tx = clamp(p.x + dir * 16, 3 - PITCH.hw, PITCH.hw - 3), tz = clamp(stick ? p.z + c.mz * 8 : p.z + (Math.sign(p.z) || 1) * 3, 1 - PITCH.hd, PITCH.hd - 1);
   b.y = Math.max(b.y, .2); launch(b, tx, .4, tz, clamp(Math.hypot(tx - b.x, tz - b.z) / .95, 9, 15), 0); b.last = p.id; b.lastTeam = p.team; b.pass = b.shot = null; p.touchCd = .5; p.face = Math.atan2(tx - p.x, tz - p.z); setSt(p, 'kick', .25); energy(s, p.team, 3); ev.push({ e: 'kick', by: p.id, power: .7, kind: 'lob' }, { e: 'clear', by: p.id });
 }
 export function switchCtrl(s: MatchState, team: TeamId, ev: GameEvent[]) {

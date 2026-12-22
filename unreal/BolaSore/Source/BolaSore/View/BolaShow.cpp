@@ -11,14 +11,14 @@ static double clampv(double v, double a, double b) { return v < a ? a : v > b ? 
 void FCamera::Set(ECam m, FV3 subject, double dir) { Mode = m; T = 0; Dir = dir; Subject = subject; if (m != ECam::Match && m != ECam::Goal) Snap = m == ECam::Windup || m == ECam::Intro; }
 void FCamera::Update(double dt, FV3 ball, double bvx, bool hasMe, double meX, double aspect)
 {
-	T += dt; double rate = 5, f = 30; const double wide = clampv((aspect - 1.6) / .6, 0, 1), base = aspect < 1 ? 42 : aspect < 1.45 ? 34 : 28 - wide * 4, half = std::tan(base * 3.14159265358979323846 / 360) * aspect * 21, lim = std::max(3., Pitch.hw + 3 - half);
-	const double fx = ball.x * .86 + std::max(0., ball.x - 7) * .55 + (hasMe ? meX * .14 : 0) + clampv(bvx * .16, -1.8, 1.8); Fx += (fx - Fx) * std::min(1., dt * 3.2); const double cx = clampv(Fx, -lim, lim + half * .5), bz = clampv(ball.z, -10, 10); FV3 mp = Pos, ml = Look; const FV3& s = Subject;
-	if (Mode == ECam::Match || (Calm && Mode != ECam::Intro)) { double q = (bz + 1) / 9; q = q < 0 ? 0 : q > 1 ? 1 : q; const double far = 1 - q * q * (3 - 2 * q); mp = { cx * .95, 8.3 - far * .8, 19.4 + bz * .5 }; ml = { cx, .45, -1.1 + bz * .66 - far * 1.9 }; f = base; }
+	T += dt; double rate = 5, f = 30; const double wide = clampv((aspect - 1.6) / .6, 0, 1), base = aspect < 1 ? 42 : aspect < 1.45 ? 34 : 28 - wide * 4, half = std::tan(base * 3.14159265358979323846 / 360) * aspect * 29, lim = std::max(3., Pitch.hw + 3 - half);
+	const double fx = ball.x * .86 + std::max(0., ball.x - 7) * .55 + (hasMe ? meX * .14 : 0) + clampv(bvx * .16, -1.8, 1.8); Fx += (fx - Fx) * std::min(1., dt * 3.2); const double cx = clampv(Fx, -lim, lim + half * .5), bz = clampv(ball.z, -14, 14); FV3 mp = Pos, ml = Look; const FV3& s = Subject;
+	if (Mode == ECam::Match || (Calm && Mode != ECam::Intro)) { double q = (bz + 1) / 12; q = q < 0 ? 0 : q > 1 ? 1 : q; const double far = 1 - q * q * (3 - 2 * q); mp = { cx * .95, 11.8 - far, 26.6 + bz * .5 }; ml = { cx, .45, -.4 + bz * .66 - far * 2.2 }; f = base; }
 	else if (Mode == ECam::Windup) { const double k = std::min(1., T / .8); mp = { s.x + Dir * (3.3 - k * .3), .72 + k * .08, s.z + 1.9 - k * .25 }; ml = { s.x + Dir * .1, .72, s.z - .1 }; f = 36 - k * 3; rate = 60; }
 	else if (Mode == ECam::Track) { mp = { ball.x - Dir * 4.6, 2.5, ball.z + 5.4 }; ml = { ball.x + Dir * 2.6, .85, ball.z * .7 }; f = 38; rate = 7; }
 	else if (Mode == ECam::Goal) { const double a = .35 + T * .16; mp = { s.x - Dir * std::sin(a) * 3.6, 1.35, s.z + std::cos(a) * 4.4 }; ml = { s.x, 1.05, s.z }; f = 32; rate = 4.5; }
-	else { const double k = std::min(1., T / 1.5), e = 1 - std::pow(1 - k, 3); mp = { -7 + 7 * e, 3.2 + 5.1 * e, 15.5 + 3.9 * e }; ml = { 1 - e, 2.3 - 1.85 * e, -3 + 2.05 * e }; f = 38 + (base - 38) * e; rate = 60; if (k >= 1) Mode = ECam::Match; }
-	mp.x = clampv(mp.x, -25, 25); mp.z = std::min(mp.z, 25.); const double q = Snap ? 1 : 1 - std::exp(-dt * rate); Snap = false;
+	else { const double k = std::min(1., T / 1.5), e = 1 - std::pow(1 - k, 3); mp = { -7 + 7 * e, 3.2 + 8 * e, 15.5 + 11.1 * e }; ml = { 1 - e, 2.3 - 1.85 * e, -3 + 1.6 * e }; f = 38 + (base - 38) * e; rate = 60; if (k >= 1) Mode = ECam::Match; }
+	mp.x = clampv(mp.x, -32, 32); mp.z = std::min(mp.z, 36.); const double q = Snap ? 1 : 1 - std::exp(-dt * rate); Snap = false;
 	Pos = { Pos.x + (mp.x - Pos.x) * q, Pos.y + (mp.y - Pos.y) * q, Pos.z + (mp.z - Pos.z) * q }; Look = { Look.x + (ml.x - Look.x) * q, Look.y + (ml.y - Look.y) * q, Look.z + (ml.z - Look.z) * q }; Fov += (f - Fov) * q;
 }
 

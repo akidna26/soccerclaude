@@ -41,7 +41,7 @@ export function stepBall(s: MatchState, ev: GameEvent[]) {
   if (b.y > BALL_R + .001 || b.vy > 0) b.vy -= GRAV * dt;
   if (b.y <= BALL_R) {
     b.y = BALL_R;
-    if (b.vy < -1.6) { ev.push({ e: 'bounce', v: -b.vy }); b.vy *= -.52; b.vx *= .86; b.vz *= .86; b.aT = 0; }
+    if (b.vy < -1.6) { ev.push({ e: 'bounce', v: -b.vy }); b.vy *= -.52; const k = b.shot ? .86 : .70; b.vx *= k; b.vz *= k; b.aT = 0; }
     else {
       b.vy = 0; const v = Math.hypot(b.vx, b.vz);
       if (v > 0 && b.aT <= 0) { const k = Math.max(0, v - (ROLL + v * .05) * dt) / v; b.vx *= k; b.vz *= k; }

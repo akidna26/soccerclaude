@@ -18,12 +18,12 @@ double segDist(double ax, double az, double bx, double bz, double px, double pz)
 FMeet meet(const FState& s, const FPlayer& p)
 {
 	const FBall& b = s.ball; const double v = 4.2 + stats(p).speed * .033; double x = b.x, z = b.z, vx = b.vx, vz = b.vz;
-	for (double t = 0; t < 2; t += .1)
+	for (double t = 0; t < 3.5; t += .1)
 	{
 		if (hyp(x - p.x, z - p.z) < v * t + .5) return { x, z, t };
 		x += vx * .1; z += vz * .1; vx *= .965; vz *= .965; if (std::abs(z) > Pitch.wallZ) vz *= -.55;
 	}
-	return { clampd(x, -Pitch.hw, Pitch.hw), z, 2 + hyp(x - p.x, z - p.z) / v };
+	return { clampd(x, -Pitch.hw, Pitch.hw), z, 3.5 + hyp(x - p.x, z - p.z) / v };
 }
 static double openness(const FState& s, const FPlayer& q, bool fieldOnly)
 {
@@ -107,8 +107,8 @@ static FCommand fieldAi(FState& s, FPlayer& p, FCommand c)
 	if (owner && owner->team == p.team)
 	{
 		const double wob = std::sin(now * .9 + (p.id % 3) * 2) * 1.1;
-		if (owner->role == ERole::Keeper) { go(c, p, -dir * 8.5 + dir * (p.id % 3) * 5, odd * 6.2 + wob, .5, 3); return c; }
-		const double tz = owner->z > 0 ? -5 : 5; go(c, p, clampd(owner->x + dir * (4.8 + wob * .6), 4.5 - Pitch.hw, Pitch.hw - 4.5), tz + wob, .5, 3.5); return c;
+		if (owner->role == ERole::Keeper) { go(c, p, -dir * 12 + dir * (p.id % 3) * 7, odd * 8.2 + wob, .5, 3); return c; }
+		const double tz = owner->z > 0 ? -6.5 : 6.5; go(c, p, clampd(owner->x + dir * (6.2 + wob * .6), 4.5 - Pitch.hw, Pitch.hw - 4.5), tz + wob, .5, 3.5); return c;
 	}
 	if (!owner)
 	{

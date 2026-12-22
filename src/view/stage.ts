@@ -8,12 +8,13 @@ import { World } from './world';
 import { Fx } from './fx';
 import { Director } from './camera';
 import { Sprite, loadSprites, portraitUrl, type Pose2D } from './sprite';
+import { POSE, campur, lari, type Gerak } from './boneka';
 import { LOOKS } from './looks';
 import { loadPeople } from './people';
 import { toonUniforms } from './toon';
 import type { Sound } from './audio';
 
-interface Actor { c: Sprite; ph: number; yaw: number; foot: number; flip: number; turn: number; ghosts: ReturnType<Sprite['ghost']>[]; gi: number; gt: number; lx: number; lz: number; svx: number; svz: number; kt: number; kd: number; lean: number; pop: number; last: string }
+interface Actor { c: Sprite; ph: number; yaw: number; foot: number; flip: number; turn: number; ghosts: ReturnType<Sprite['ghost']>[]; gi: number; gt: number; lx: number; lz: number; svx: number; svz: number; kt: number; kd: number; kb: number; lean: number; pop: number; last: string; g: Gerak; dari: Gerak; mau: Gerak; bl: number; vs: number }
 export interface Ui { call(who: string, text: string, color: string): void; cutin(id: CharId, j: JurusId): void; banner(t: string, sub: string, kind: string): void; flash(k: number): void; lines(on: number, x: number, y: number): void; hint(k: string): void }
 const TEAM = ['#ff4a3d', '#4a8dff'];
 
@@ -38,7 +39,7 @@ export class Stage {
   }
   portrait(id: CharId, k: 'calm' | 'jurus' = 'calm') { return portraitUrl(id, k); }
   setup(s: MatchState) {
-    for (const a of this.actors) { this.world.scene.remove(a.c.root); a.ghosts.forEach(g => this.world.scene.remove(g.mesh)); } this.actors = s.players.map(p => { const c = this.pool.get(p.char)!; c.glow(null); this.world.scene.add(c.root); const gh = CHARS[p.char].jurus.skill ? [0, 1, 2, 3].map(() => { const g = c.ghost(JURUS.bayangan.color); this.world.scene.add(g.mesh); return g; }) : []; return { c, ph: Math.random() * 6, yaw: p.face, foot: 0, flip: p.team === 0 ? 1 : -1, turn: 0, ghosts: gh, gi: 0, gt: 0, lx: p.x, lz: p.z, svx: 0, svz: 0, kt: 9, kd: 0, lean: 0, pop: 0, last: '' }; }); this.reset(); this.dir.set('intro');
+    for (const a of this.actors) { this.world.scene.remove(a.c.root); a.ghosts.forEach(g => this.world.scene.remove(g.mesh)); } this.actors = s.players.map(p => { const c = this.pool.get(p.char)!; c.glow(null); this.world.scene.add(c.root); const gh = CHARS[p.char].jurus.skill ? [0, 1, 2, 3].map(() => { const g = c.ghost(JURUS.bayangan.color); this.world.scene.add(g.mesh); return g; }) : []; return { c, ph: Math.random() * 6, yaw: p.face, foot: 0, flip: p.team === 0 ? 1 : -1, turn: 0, ghosts: gh, gi: 0, gt: 0, lx: p.x, lz: p.z, svx: 0, svz: 0, kt: 9, kd: 0, kb: .1, lean: 0, pop: 0, last: '', g: POSE.siap.slice(), dari: POSE.siap.slice(), mau: POSE.siap.slice(), bl: 1, vs: 0 }; }); this.reset(); this.dir.set('intro');
   }
   reset() { this.fx.trailColor = null; this.fx.lightning = 0; this.fx.resetTrail(); this.slow = 1; this.slowT = 0; this.stop = 0; this.linesK = 0; if (this.dir.mode !== 'match') this.dir.set('match'); }
   setCalm(v: boolean) { this.calm = v; this.dir.calm = v; this.fx.calm = v; }
@@ -72,43 +73,54 @@ export class Stage {
   render(s: MatchState, prev: Float32Array, a: number, dt: number, sdt: number) {
     this.time += sdt; if (this.stop > 0) this.stop -= dt; if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) { this.slow = 1; if (this.dir.mode === 'track') this.dir.set('match'); } }
     const b = s.ball, X = (i: number, v: number) => lerp(prev[i], v, a); const bx = X(0, b.x), by = X(1, b.y), bz = X(2, b.z); this.bv.set(b.vx, b.vy, b.vz); const owner = b.owner >= 0 ? s.players[b.owner] : null;
-    let ox = 0; if (owner && owner.st === 'move') { const sp = Math.hypot(owner.vx, owner.vz); const f = this.actors[owner.id].ph / (Math.PI * 2) % 1; ox = (Math.sin(Math.PI * f ** .6) - .3) * Math.min(.5, .075 * sp); } const nb = new THREE.Vector3(bx + (owner ? Math.sin(owner.face) * ox : 0), by + .02, bz + (owner ? Math.cos(owner.face) * ox : 0));
+    let ox = 0; if (owner && owner.st === 'move') { const sp = Math.hypot(owner.vx, owner.vz); const f = this.actors[owner.id].ph % 1; ox = (Math.sin(Math.PI * f ** .6) - .3) * Math.min(.5, .075 * sp); } const nb = new THREE.Vector3(bx + (owner ? Math.sin(owner.face) * ox : 0), by + .02, bz + (owner ? Math.cos(owner.face) * ox : 0));
     const dx = nb.x - this.bp.x, dz = nb.z - this.bp.z, dd = Math.hypot(dx, dz); if (dd > 0.0005 && dd < 2 && !(owner?.st === 'hold')) { this.roll.setFromAxisAngle(new THREE.Vector3(dz / dd, 0, -dx / dd), dd / .17); this.ball.quaternion.premultiply(this.roll); } this.bp.copy(nb); this.ball.position.copy(nb); const speed = b.owner < 0 ? this.bv.length() : 0; const st = Math.min(1.35, 1 + Math.max(0, speed - 16) * .018); this.ball.scale.setScalar(1); if (speed > 16) this.ball.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st)); const tc = this.fx.trailColor; this.bg.value.setStyle(tc ?? '#000', THREE.LinearSRGBColorSpace).multiplyScalar(tc ? .5 : 0); const ghost = !!b.pass && b.pass.ghost > 0; this.ball.visible = !ghost || Math.floor(this.time * 24) % 3 === 0;
     for (const p of s.players) this.actor(s, p, X(3 + p.id * 2, p.x), X(4 + p.id * 2, p.z), dt, sdt); this.markers(s);
     if (tc === JURUS.roket.color && speed > 5) for (let i = 0; i < 2; i++) this.fx.spawn({ k: 'puff', x: nb.x, y: nb.y, z: nb.z, vx: (Math.random() - .5) * 1.5, vy: .6 + Math.random(), vz: (Math.random() - .5) * 1.5, s0: .5, s1: .1, life: .3, c: Math.random() < .5 ? '#ffb02e' : '#ff5a1f', add: .7 }); if (tc && speed > 12 && nb.y < .8 && Math.random() < .6) this.fx.dust(nb.x, nb.z, 1, 1.1);
     const mode = contextOf(s, 0); this.snd.heat = lerp(this.snd.heat, s.clock < 30 || s.golden || mode === 'save' ? 1 : Math.abs(b.x) > PITCH.hw - 7 ? .5 : .1, .02);
     this.world.focusShadow(this.dir.cam.position.x); this.world.update(sdt, bx, bz); this.fx.update(sdt, nb, speed, this.dir.cam); const c = this.renderer.domElement, me = s.ctrl[0] >= 0 ? this.actors[s.ctrl[0]].c.root.position : null; if (this.dir.mode === 'windup' && owner) this.dir.subject.set(owner.x, 0, owner.z); this.dir.update(dt, nb, this.bv, me, c.clientWidth / Math.max(1, c.clientHeight)); this.linesK = Math.max(0, this.linesK - dt * .7); const sp = nb.clone().project(this.dir.cam); this.ui.lines(this.calm ? 0 : this.dir.mode === 'windup' ? .8 : this.linesK, sp.x * .5 + .5, .5 - sp.y * .5); this.renderer.render(this.world.scene, this.dir.cam);
   }
+  private tmp: Gerak = POSE.siap.slice();
   private actor(s: MatchState, p: Player, x: number, z: number, dt: number, sdt: number) {
-    const A = this.actors[p.id], c = A.c, d = Math.hypot(x - A.lx, z - A.lz), v = sdt > 0 ? Math.min(12, d / sdt) : 0; A.lx = x; A.lz = z; if (d < 1) A.ph += d * (v > 5 ? 1.95 : 2.3); A.yaw += angDiff(A.yaw, p.face) * (1 - Math.exp(-sdt * 20));
-    const t = this.time + p.id * 1.7, u = p.dur > 0 ? p.t / p.dur : 0, keeper = p.role === 'keeper', e = this.dir.cam.matrixWorld.elements, rx = e[0], rz = e[2], side = Math.sin(A.yaw) * rx + Math.cos(A.yaw) * rz;
+    const A = this.actors[p.id], c = A.c, d = Math.hypot(x - A.lx, z - A.lz), v = sdt > 0 && d < 1 ? Math.min(12, d / sdt) : 0; A.lx = x; A.lz = z; if (sdt > 0) A.vs += (v - A.vs) * (1 - Math.exp(-sdt * 14)); const V = A.vs; A.yaw += angDiff(A.yaw, p.face) * (1 - Math.exp(-sdt * 14));
+    // irama langkah mengikuti kecepatan, dibatasi supaya kaki tidak bergetar saat ngebut
+    A.ph += sdt * (V < .3 ? 0 : Math.min(.62 + .34 * V, 1.25 + .105 * V));
+    const t = this.time + p.id * 1.7, u = p.dur > 0 ? Math.min(1, p.t / p.dur) : 0, keeper = p.role === 'keeper', e = this.dir.cam.matrixWorld.elements, rx = e[0], rz = e[2], side = Math.sin(A.yaw) * rx + Math.cos(A.yaw) * rz, close = this.dir.mode === 'windup' || this.dir.mode === 'track';
     // hadap kiri atau kanan mengikuti layar; ada ambang supaya gambar tidak bolak-balik saat lari ke arah kamera
-    const want = Math.abs(side) > .22 ? Math.sign(side) : A.flip; if (want !== A.flip) { A.flip = want; A.turn = .09; } A.turn = Math.max(0, A.turn - sdt);
-    const rk = 1 - Math.exp(-sdt * 6.5); A.svx += (p.vx - A.svx) * rk; A.svz += (p.vz - A.svz) * rk; const acc = ((p.vx - A.svx) * rx + (p.vz - A.svz) * rz) * .05;
-    let f: Pose2D = 'siap', rot = 0, y = 0, sx = 1, sy = 1, run = false;
-    const loco = () => { if (v > .6) { run = true; const n = Math.floor(A.ph / Math.PI * 4) & 3; f = (v < 2.4 ? (n < 2 ? 'lari1' : 'lari2') : (['lari0', 'lari1', 'lari2', 'lari3'] as const)[n]); y = v > 2.4 ? [0, -.02, .02, .07][n] : 0; sx = v < 2.4 ? .94 : 1; } else { f = 'siap'; const b = Math.sin(t * (keeper ? 6 : 3.4)); sy = 1 + b * .012; sx = 1 - b * .008; } };
+    const want = Math.abs(side) > .24 ? Math.sign(side) : A.flip; if (want !== A.flip) { A.flip = want; A.turn = .16; } A.turn = Math.max(0, A.turn - sdt);
+    const rk = 1 - Math.exp(-sdt * 6.5); A.svx += (p.vx - A.svx) * rk; A.svz += (p.vz - A.svz) * rk; const acc = ((p.vx - A.svx) * rx + (p.vz - A.svz) * rz) * A.flip;
+    let f: Pose2D | null = null, key = 'gerak', rot = 0, y = 0, sx = 1, sy = 1, bd = .16; const m = A.mau;
+    const loco = () => {
+      const w = Math.max(0, Math.min(1, (V - 1.9) / 2.2)), sp = Math.max(0, Math.min(1, (V - 4.4) / 2.6)), go = Math.max(0, Math.min(1, (V - .15) / .9)); lari(m, A.ph, w * w * (3 - 2 * w), sp, .62 + .38 * Math.min(1, Math.abs(side) * 1.5));
+      if (go < 1) { const b = Math.sin(t * (keeper ? 5.5 : 2.6)), q = keeper ? POSE.kiper : POSE.siap; campur(m, q, m, go); const k = 1 - go; m[0] += b * 1.2 * k; m[2] += b * 3 * k; m[7] -= b * 3 * k; m[5] += (b + 1) * 3 * k; m[10] += (b + 1) * 3 * k; m[14] += b * 3 * k; }
+    };
+    const pose = (k: keyof typeof POSE, d = .1) => { key = k; m.set(POSE[k]); bd = d; };
     const win = s.scorer >= 0 && s.phase === 'goal' ? (s.ball.x > 0 ? 0 : 1) : -1;
     if (A.kt < A.kd) A.kt += sdt;
-    if (s.phase === 'goal' && s.phaseT > .5) { if (p.team === win) { f = 'sorak'; const j = Math.abs(Math.sin(t * 5.2)); y = j * .42; sy = .95 + j * .07; sx = 1.04 - j * .05; } else f = 'jatuh'; }
+    if (s.phase === 'goal' && s.phaseT > .5) { if (p.team === win) { const j = Math.abs(Math.sin(t * 4.6)); key = 'sorak'; campur(m, POSE.sorak1, POSE.sorak2, j); m[12] = j * .40; bd = .2; } else { loco(); key = 'lesu'; bd = .3; m[0] += 14; m[1] += 16; m[2] = m[7] = 6; } }
     else switch (p.st) {
-      case 'windup': f = 'ancang'; rot = -.05 * u; if (p.pending?.jurus) { rot -= .04 + Math.sin(this.time * 60) * .008; sy = 1 - .04 * Math.sin(Math.min(1, u) * Math.PI); } break;
-      case 'tackle': f = 'tendang'; rot = -.12; y = -.04; break; case 'slide': f = 'sliding'; break; case 'stumble': f = 'hadang'; rot = -.34 * Math.sin(Math.min(1, u) * Math.PI); break; case 'fall': f = 'jatuh'; break;
-      case 'dive': { if (!c.has('terbang')) { f = 'hadang'; break; } f = 'terbang'; const up = -Math.sign(p.diveDir || 1) * (Math.abs(e[8]) > .8 ? 0 : 1), k = Math.min(1, p.t / .14); rot = up * .62 * k; y = .15 + Math.min(1.1, p.diveY) * .55 * Math.sin(Math.min(1, p.t / .5) * Math.PI * .8); break; }
-      case 'wall': case 'block': f = 'hadang'; { const k = Math.min(1, p.t / .12); sx = 1.12 - .12 * k; sy = .9 + .1 * k; } break;
-      case 'hold': if (p.t < 0) f = 'jatuh'; else if (v > 1) loco(); else f = c.has('peluk') ? 'peluk' : 'siap'; break;
-      case 'skill': loco(); rot = Math.sin(p.t * 20) * .16; break;
-      default: loco(); if (p.charge > .12 && p.holdKind === 'shoot' && v < 1.6) { f = 'ancang'; run = false; }
-        if (A.kt < A.kd && p.st !== 'jurus' as string) { const q = A.kt / A.kd; run = false; y = 0; sx = sy = 1; f = q < .30 ? 'tendang' : q < .82 ? 'ayun' : f; }
+      case 'windup': if (p.pending?.jurus && close) { f = 'ancang'; rot = -.05 * u - .04 + Math.sin(this.time * 60) * .008; sy = 1 - .04 * Math.sin(u * Math.PI); } else { pose('ancang', .07); if (p.pending?.kind === 'pass') campur(m, POSE.siap, m, .7); } break;
+      case 'tackle': pose('rebut', .07); break; case 'slide': f = 'sliding'; break; case 'stumble': pose('oleng', .1); m[13] = 16 * Math.sin(u * Math.PI); m[2] += Math.sin(t * 16) * 14; m[7] -= Math.sin(t * 16) * 14; break; case 'fall': f = 'jatuh'; break;
+      case 'dive': { if (!c.has('terbang')) { pose('blok'); break; } f = 'terbang'; const up = -Math.sign(p.diveDir || 1) * (Math.abs(e[8]) > .8 ? 0 : 1), k = Math.min(1, p.t / .14); rot = up * .62 * k; y = .15 + Math.min(1.1, p.diveY) * .55 * Math.sin(Math.min(1, p.t / .5) * Math.PI * .8); break; }
+      case 'wall': f = 'hadang'; { const k = Math.min(1, p.t / .12); sx = 1.12 - .12 * k; sy = .9 + .1 * k; } break; case 'block': pose('blok', .07); break;
+      case 'hold': if (p.t < 0) f = 'jatuh'; else if (V > 1) loco(); else if (c.has('peluk')) f = 'peluk'; else loco(); break;
+      case 'skill': loco(); m[0] += Math.sin(p.t * 18) * 14; m[2] += 26; m[7] -= 26; break;
+      default: loco();
+        if (p.charge > .1 && p.holdKind === 'shoot') { key = 'tahan'; campur(m, m, POSE.ancang, .22 + .2 * Math.min(1, p.charge)); }
+        if (A.kt < A.kd) { const q = A.kt / A.kd, big = A.kd > .5; if (close && s.ball.shot?.jurus) f = q < .4 ? 'tendang' : 'ayun'; else if (q < .92) { key = 'tendang'; const a = Math.min(1, q / .3), b = Math.max(0, (q - .42) / .5), h = 1 - (1 - a) * (1 - a), lo = this.tmp; lo.set(m); campur(m, POSE.kena, POSE.ikut, h * (big ? 1 : .35)); if (!big) campur(m, POSE.siap, m, .75); campur(m, m, lo, b * b * (3 - 2 * b)); bd = .08; } }
     }
     if (p.st !== 'move' && p.st !== 'kick' && p.st !== 'windup') A.kt = A.kd;
-    const own = s.ball.owner === p.id && f === 'peluk'; if (own) this.ball.visible = false;
-    // pose baru sedikit gepeng lalu balik, seperti gambar kunci animasi
-    if (!run && f !== A.last) A.pop = 1; A.last = run ? 'lari' : f; A.pop = Math.max(0, A.pop - sdt * 9); const pp = A.pop * A.pop; sx *= 1 + pp * .07; sy *= 1 - pp * .06;
-    if (run) { A.lean += (Math.max(-.2, Math.min(.2, -acc)) - A.lean) * rk; rot += A.lean; sx *= 1 - .16 * Math.max(0, 1 - Math.abs(side) * 1.5); } else A.lean *= 1 - rk;
-    if (A.turn > 0) sx *= .35 + .65 * Math.abs(1 - A.turn / .09);
-    c.root.position.set(x, y, z); c.show(f, A.flip, rot * A.flip * (p.st === 'dive' ? 1 : 1), sx, sy);
+    const own = s.ball.owner === p.id && f === 'peluk'; if (own) this.ball.visible = false; if (A.turn > 0) sx *= .3 + .7 * Math.abs(Math.cos((1 - A.turn / .16) * Math.PI));
+    c.root.position.set(x, y, z);
+    if (f) { // gambar kunci utuh: sedikit gepeng lalu balik saat berganti
+      if (f !== A.last) A.pop = 1; A.last = f; A.pop = Math.max(0, A.pop - sdt * 9); const pp = A.pop * A.pop; c.show(f, A.flip, rot * A.flip, sx * (1 + pp * .07), sy * (1 - pp * .06));
+    } else {
+      // condong ke arah percepatan, dan peralihan antar gerak selalu dilebur
+      A.lean += (Math.max(-13, Math.min(13, acc * 3.4)) - A.lean) * (1 - Math.exp(-sdt * 11)); m[13] += A.lean; if (key !== A.last) { if (A.last !== '') { A.dari.set(A.g); A.bl = 0; } A.last = key; A.kb = bd; } A.bl = Math.min(1, A.bl + sdt / A.kb); const k = A.bl * A.bl * (3 - 2 * A.bl); campur(A.g, A.dari, m, k); if (k >= 1) A.g.set(m);
+      c.pose(A.g, A.flip, sx * (1 - .14 * Math.max(0, 1 - Math.abs(side) * 1.5)));
+    }
     { const o = s.ball.owner >= 0 ? s.ball.owner : s.ball.last; let vis = true; if ((this.dir.mode === 'windup' || this.dir.mode === 'track' && this.dir.t < .7) && o >= 0 && o !== p.id) { const q = s.players[o], cp = this.dir.cam.position; vis = segDist(q.x, q.z, cp.x, cp.z, x, z) > .95 && Math.hypot(cp.x - x, cp.z - z) > 1.3; } c.root.visible = vis; }
-    if (sdt > 0 && v > 3.2 && p.st !== 'dive') { const n = Math.floor(A.ph / Math.PI); if (n !== A.foot) { A.foot = n; this.fx.dust(x - Math.sin(p.face) * .2, z - Math.cos(p.face) * .2, v > 5.8 ? 2 : 1, v > 5.8 ? .75 : .45, -Math.sin(p.face) * .8, -Math.cos(p.face) * .8); this.snd.step(v / 7); } } if (p.st === 'slide' && sdt > 0) this.fx.dust(x, z, 1, 1.2, p.vx * .2, p.vz * .2);
+    if (sdt > 0 && v > 3.2 && p.st !== 'dive') { const n = Math.floor(A.ph * 2); if (n !== A.foot) { A.foot = n; this.fx.dust(x - Math.sin(p.face) * .2, z - Math.cos(p.face) * .2, v > 5.8 ? 2 : 1, v > 5.8 ? .75 : .45, -Math.sin(p.face) * .8, -Math.cos(p.face) * .8); this.snd.step(v / 7); } } if (p.st === 'slide' && sdt > 0) this.fx.dust(x, z, 1, 1.2, p.vx * .2, p.vz * .2);
     const gold = p.charge >= CHARGE_GOLD && p.holdKind !== 'pass' && this.canGold(s, p), jw = p.st === 'windup' && p.pending?.jurus, J = p.beton > 0 ? JURUS[CHARS[p.char].jurus.save!] : jw ? JURUS[jw] : gold ? { color: '#ffcf3a' } : p.boost > 0 && CHARS[p.char].jurus.skill ? JURUS.bayangan : null; if (J) { c.glow(new THREE.Color().setStyle(J.color, THREE.LinearSRGBColorSpace), .26 + Math.sin(this.time * 24) * .08); if (Math.random() < .6 && sdt > 0) this.fx.spawn({ k: 'streak', x: x + (Math.random() - .5) * .8, y: .1 + Math.random() * .5, z: z + (Math.random() - .5) * .8, vy: 2.4 + Math.random() * 2.5, r: Math.PI / 2, s0: .5 + Math.random() * .5, life: .35, c: J.color, add: .85, a: .9 }); } else c.glow(null);
     if (p.id === s.ctrl[0]) { if (gold && !this.shownGold) { this.snd.gold(); this.fx.ring(x, .05, z, '#ffd23f', 1.3, .35, true); } this.shownGold = gold; }
     if (A.ghosts.length) { A.gt -= sdt; if (p.boost > 0 && v > 2 && A.gt <= 0) { A.gt = .055; A.ghosts[A.gi++ % A.ghosts.length].stamp(); A.ghosts[(A.gi - 1) % A.ghosts.length].alpha.value = .55; } for (const g of A.ghosts) if (g.mesh.visible) { const al = g.alpha; al.value -= sdt * 2.4; if (al.value <= 0) g.mesh.visible = false; } }

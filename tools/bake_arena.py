@@ -12,10 +12,10 @@ root = os.path.join(os.path.dirname(__file__), '..')
 im = cv2.imread(f'{root}/assets-src/ref-arena.webp')
 H, W = im.shape[:2]
 F, CX, CY, CH, CZ, TH = 1500., 835., 470.5, 13.9, 26.3, np.radians(24.1)
-HW, HD, GOAL = 22.0, 12.0, 1.8
-K = 1.375                      # lukisan diperbesar supaya garisnya pas dengan lapangan 44 x 24 m
-X0, X1, Z0, Z1 = -28., 28., -15., 16.
-TW, THH = 4096, 2268
+HW, HD, GOAL = 29.0, 16.0, 1.8
+K = 1.8125                     # lukisan diperbesar supaya garisnya pas dengan lapangan 58 x 32 m
+X0, X1, Z0, Z1 = -36., 36., -19.5, 20.5
+TW, THH = 4096, 2276
 
 def proj(x, z, y=0.):
     x, z = x/K, z/K
@@ -35,6 +35,7 @@ cv2.ellipse(m,(240,533),(50,37),0,-85,125,255,17); cv2.ellipse(m,(1424,533),(51,
 cv2.line(m,(262,500),(284,506),255,18); cv2.line(m,(1380,512),(1405,502),255,18); cv2.line(m,(212,566),(250,564),255,14); cv2.line(m,(1405,560),(1450,570),255,16)
 cv2.circle(m,(835,525),12,255,-1); cv2.circle(m,(272,508),24,255,-1); cv2.circle(m,(1392,510),26,255,-1)
 for c,r in [((107,485),22),((33,559),28),((1565,486),24),((1640,558),32)]: cv2.circle(m,c,r,255,-1)
+for q in (np.s_[455:610, 195:310], np.s_[455:610, 1355:1480]): m[q] = cv2.dilate(m[q], np.ones((13, 13), np.uint8))   # sisa garis kotak penalti lama
 clean = cv2.inpaint(im, m, 5, cv2.INPAINT_TELEA)
 # re-grain the inpainted areas with dirt detail borrowed from a clean patch
 patch = im[610:830, 1000:1290].astype(np.float32)
@@ -81,9 +82,9 @@ c = np.zeros((THH,TW),np.float32); w=8
 def ln(a,b): cv2.line(c,P(*a),P(*b),1.,w,cv2.LINE_AA)
 for s in (-1,1):
     ln((-HW,s*HD),(HW,s*HD)); ln((s*HW,-HD),(s*HW,HD))
-    ln((s*HW,-4.6),(s*(HW-5),-4.6)); ln((s*HW,4.6),(s*(HW-5),4.6)); ln((s*(HW-5),-4.6),(s*(HW-5),4.6))
-    cv2.ellipse(c,P(s*(HW-5),0),(int(1.6*ss),int(2.0*ss)),0,90 if s>0 else -90,270 if s>0 else 90,1.,w,cv2.LINE_AA)
-ln((0,-HD),(0,HD)); cv2.circle(c,P(0,0),int(3*ss),1.,w,cv2.LINE_AA); cv2.circle(c,P(0,0),11,1.,-1,cv2.LINE_AA)
+    ln((s*HW,-5.4),(s*(HW-6),-5.4)); ln((s*HW,5.4),(s*(HW-6),5.4)); ln((s*(HW-6),-5.4),(s*(HW-6),5.4))
+    cv2.ellipse(c,P(s*(HW-6),0),(int(1.6*ss),int(2.0*ss)),0,90 if s>0 else -90,270 if s>0 else 90,1.,w,cv2.LINE_AA)
+ln((0,-HD),(0,HD)); cv2.circle(c,P(0,0),int(3.6*ss),1.,w,cv2.LINE_AA); cv2.circle(c,P(0,0),11,1.,-1,cv2.LINE_AA)
 fine = cv2.GaussianBlur(rng.standard_normal((THH,TW)).astype(np.float32),(0,0),1.6); fine/=fine.std()
 c = cv2.GaussianBlur(c,(0,0),1.6)*np.clip(.72+.3*fine+.16*n,0,1)*.9
 c = c[...,None]

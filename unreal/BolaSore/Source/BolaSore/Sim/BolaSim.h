@@ -7,7 +7,7 @@
 namespace BolaSim
 {
 constexpr double Tick = 1.0 / 60, BallR = .15, Grav = 14, ChargeFull = .62, ChargeGold = .95, ChargeAuto = 1.7, EnergyStart = 35;
-struct FPitch { double hw = 22, hd = 12, goalHalf = 1.8, goalH = 2, wallZ = 13, wallX = 24.4, boxD = 5, boxHalf = 4.6; };
+struct FPitch { double hw = 29, hd = 16, goalHalf = 1.8, goalH = 2, wallZ = 17, wallX = 31.4, boxD = 6, boxHalf = 5.4; };
 constexpr FPitch Pitch{};
 
 enum class ERole : uint8_t { Field, Keeper };

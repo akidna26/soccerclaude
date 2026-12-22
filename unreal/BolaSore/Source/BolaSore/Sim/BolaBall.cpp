@@ -36,7 +36,7 @@ void stepBall(FState& s, FEvents& ev)
 	if (b.y <= BallR)
 	{
 		b.y = BallR;
-		if (b.vy < -1.6) { FEvent e{ EEv::Bounce }; e.power = -b.vy; ev.push_back(e); b.vy *= -.52; b.vx *= .86; b.vz *= .86; b.aT = 0; }
+		if (b.vy < -1.6) { FEvent e{ EEv::Bounce }; e.power = -b.vy; ev.push_back(e); b.vy *= -.52; const double k = b.shot.on ? .86 : .70; b.vx *= k; b.vz *= k; b.aT = 0; }
 		else { b.vy = 0; const double v = hyp(b.vx, b.vz); if (v > 0 && b.aT <= 0) { const double k = std::max(0., v - (kRoll + v * .05) * dt) / v; b.vx *= k; b.vz *= k; } }
 	}
 	if (std::abs(b.z) > Pitch.wallZ && sgn(b.vz) == sgn(b.z)) { b.z = sgn(b.z) * Pitch.wallZ; if (std::abs(b.vz) > 2) ev.push_back(FEvent{ EEv::Wall }); b.vz *= -.55; b.vx *= .8; b.aT = 0; b.shot.on = false; }

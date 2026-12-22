@@ -1,7 +1,7 @@
 import type { CharDef, CharId, JurusId, JurusSlot } from './types';
 
 /** Arena 01 — Gawang Sandal. Metres. x = panjang lapangan, z = lebar (+z mendekati kamera). */
-export const PITCH = { hw: 22, hd: 12, goalHalf: 1.8, goalH: 2.0, wallZ: 13, wallX: 24.4, boxD: 5, boxHalf: 4.6 };
+export const PITCH = { hw: 29, hd: 16, goalHalf: 1.8, goalH: 2.0, wallZ: 17, wallX: 31.4, boxD: 6, boxHalf: 5.4 };
 export const TICK = 1 / 60;
 export const BALL_R = 0.15;
 export const GRAV = 14;
