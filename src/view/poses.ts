@@ -3,11 +3,21 @@ const KEYS = ['ox', 'oy', 'oz', 'tx', 'tz', 'hx', 'hy', 'hz', 'hrx', 'hry', 'hrz
 export type Pose = Record<(typeof KEYS)[number], number>;
 export const basePose = (): Pose => ({ ox: 0, oy: 0, oz: 0, tx: 0, tz: 0, hx: 0, hy: .775, hz: 0, hrx: 0, hry: 0, hrz: 0, srx: .06, sry: 0, srz: 0, nrx: 0, nry: 0, nrz: 0, lx: .10, ly: -.42, lz: .06, rx: -.10, ry: -.42, rz: .06, el: 0, er: 0, flx: .10, fly: .075, flz: .02, frx: -.10, fry: .075, frz: -.02, fpl: 0, fpr: 0 });
 export function blend(cur: Pose, to: Pose, dt: number, rate: number) { const k = 1 - Math.exp(-dt * rate); for (const q of KEYS) cur[q] += (to[q] - cur[q]) * k; }
+/** Kaki mengejar target dengan ketat (tidak meluncur); badan, lengan, dan kepala memakai pegas sehingga ada ayunan susulan. */
+const SOFT: Partial<Record<(typeof KEYS)[number], [number, number]>> = { tx: [15, .7], tz: [15, .62], srx: [24, .55], sry: [26, .6], srz: [20, .55], hrz: [22, .65], nrx: [19, .6], nry: [17, .7], nrz: [17, .6], lx: [28, .55], ly: [26, .5], lz: [30, .6], rx: [28, .55], ry: [26, .5], rz: [30, .6] };
+export const zeroPose = (): Pose => Object.fromEntries(KEYS.map(k => [k, 0])) as Pose;
+export function follow(cur: Pose, vel: Pose, to: Pose, dt: number, rate: number, snap: number) {
+  const k = 1 - Math.exp(-dt * rate), n = Math.max(1, Math.ceil(dt / .01)), h = dt / n;
+  for (const q of KEYS) { const s = SOFT[q]; if (!s) { cur[q] += (to[q] - cur[q]) * k; continue; } const w = s[0] * snap; for (let i = 0; i < n; i++) { vel[q] += ((to[q] - cur[q]) * w * w - vel[q] * 2 * s[1] * w) * h; cur[q] += vel[q] * h; } }
+}
+export const mixPose = (a: Pose, b: Pose, t: number): Pose => { const p = { ...a }; for (const q of KEYS) p[q] = a[q] + (b[q] - a[q]) * t; return p; };
+/** Langkah mengikuti arah gerak sebenarnya: menyamping dan mundur tidak lagi memakai langkah maju. */
+export function steer(p: Pose, dir: number) { const s = Math.sin(dir), c = Math.cos(dir); for (const [x, z] of [['flx', 'flz'], ['frx', 'frz']] as const) { const f = p[z]; p[z] = f * c; p[x] += f * s * .8; } p.hry += Math.max(-.5, Math.min(.5, Math.atan2(s, Math.abs(c)))) * .6; p.sry -= p.hry * .5; if (c < 0) { p.srx *= .3; p.fpl *= .4; p.fpr *= .4; } return p; }
 const { sin, cos, max, min, PI } = Math; const ease = (t: number) => t * t * (3 - 2 * t), cl = (t: number) => t < 0 ? 0 : t > 1 ? 1 : t, mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const set = (p: Pose, o: Partial<Pose>) => Object.assign(p, o);
 
 export function idle(t: number, ready = false): Pose {
-  const p = basePose(), b = sin(t * 2.2); set(p, { hy: .765 + b * .006, srx: .07 + b * .015, ly: -.40, ry: -.40, lz: .10, rz: .10, nry: sin(t * .6) * .18 });
+  const p = basePose(), b = sin(t * 2.2); set(p, { hx: sin(t * .9) * .022, hrz: sin(t * .9) * .05, srz: -sin(t * .9) * .05, hy: .765 + b * .008, srx: .07 + b * .015, ly: -.40, ry: -.40, lz: .10, rz: .10, nry: sin(t * .6) * .18 });
   if (ready) set(p, { hy: .68 + sin(t * 7) * .012, hrx: .22, srx: .16, nrx: -.28, flx: .19, frx: -.19, lx: .22, rx: -.22, ly: -.27 + b * .02, ry: -.27 - b * .02, lz: .20, rz: .20 }); return p;
 }
 export function run(ph: number, v: number, turn: number, sprint: boolean): Pose {
@@ -17,9 +27,11 @@ export function run(ph: number, v: number, turn: number, sprint: boolean): Pose 
   const arm = (q: number, s: number) => ({ x: s * mix(.09, .13 - .10 * max(0, sin(q)), k), y: mix(-.41, -.27 + .16 * max(0, sin(q)), k), z: mix(.05, .06 + .29 * sin(q), k) }); const l = arm(b, 1), r = arm(a, -1); set(p, { lx: l.x, ly: l.y, lz: l.z, rx: r.x, ry: r.y, rz: r.z, el: .15 * k, er: .15 * k }); return p;
 }
 /** w: ancang-ancang 0→1, s: ayunan 0→1. Lengan terbuka lebar menyeimbangkan badan. */
+/** Siaga saat bola hidup: lutut ditekuk, tumpuan pindah-pindah, tumit terangkat. */
+export function alert(t: number): Pose { const p = basePose(), s = sin(t * 5.2), u = Math.abs(s); set(p, { hx: s * .03, hy: .725 + u * .018, hrx: .14, srx: .16, nrx: -.18, hrz: s * .04, srz: -s * .05, flx: .15, frx: -.15, flz: .05, frz: -.05, fpl: .35 * max(0, -s), fpr: .35 * max(0, s), fly: .075 + .03 * max(0, -s), fry: .075 + .03 * max(0, s), lx: .19, rx: -.19, ly: -.29 + s * .02, ry: -.29 - s * .02, lz: .15, rz: .13, el: .15, er: .15 }); return p; }
 export function kick(w: number, s: number, big: number): Pose {
   const p = basePose(), W = ease(cl(w)), K = cl(s); const q = K < .28 ? ease(K / .28) : 1, f = K < .28 ? 0 : ease(cl((K - .28) / .5)), out = ease(cl((K - .72) / .28));
-  const z = mix(mix(-.12 - .34 * W * (.6 + big * .5), .34, q), .46, f), y = mix(mix(.10 + .30 * W * (.5 + big * .6), .085, q), .30 + .34 * big, f);
+  const z = mix(mix(-.12 - .34 * W * (.6 + big * .5), .34, q), .56, f), y = mix(mix(.10 + .30 * W * (.5 + big * .6), .085, q), .22 + .24 * big, f);
   set(p, { hy: .715 - .03 * W * big, hx: .03, hz: .03, hrx: mix(-.10 * W, .08, q), hry: mix(-.50 * W, .55, q) * (.6 + .4 * big), srx: mix(-.16 * W * big, .28 - .30 * f * big, q), sry: mix(.35 * W, -.45, q), srz: .14 * W, nrx: .18 - .10 * f, nry: mix(.25 * W, -.15, q), flx: .13, flz: .10, fly: .075, frx: mix(-.10, .02, q), fry: y, frz: z, fpr: mix(.9 * W, .55, q) - .2 * f, lx: mix(.26, .40, W), ly: mix(-.24, -.02, W * (1 - .4 * f)), lz: mix(.10, .16, W) - .30 * q, rx: mix(-.22, -.40, W), ry: mix(-.24, -.06, W), rz: -.18 * W + .26 * q });
   if (out > 0) { const i = idle(0); for (const n of KEYS) p[n] = mix(p[n], i[n], out); } return p;
 }

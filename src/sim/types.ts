@@ -18,7 +18,7 @@ export type Action =
   | { t: 'tackle' } | { t: 'slide' } | { t: 'switch' } | { t: 'save' };
 
 /** One tick of intent. Keyboard, touch, gamepad, AI and (later) the network all produce this. */
-export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action }
+export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action; /** Tahan Lari saat bertahan: menempel pembawa bola. */ press?: boolean }
 
 export type PState = 'move' | 'windup' | 'kick' | 'tackle' | 'slide' | 'skill' | 'stumble' | 'fall' | 'dive' | 'wall' | 'hold';
 

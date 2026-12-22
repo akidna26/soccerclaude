@@ -3,14 +3,15 @@ import { CHARGE_AUTO, CHARGE_GOLD, CHARS, JURUS } from '../sim/data';
 import { contextOf } from '../sim/match';
 /**
  * Pemetaan aksi terpisah dari perangkat. Empat tombol konteks ala game bola mobile:
- *   pass  : Oper  | Ganti      through : Terobos | Sliding
- *   shoot : Tembak| Rebut | Tangkis   sprint : Lari (tahan) / Gocek (geser)
+ *   menyerang : Umpan, Terobosan, Tembak, Lari & Skill (tahan = lari, geser = skill)
+ *   bertahan  : Ganti (letak Umpan), Sliding (letak Tembak), Lari & Tekel (ketuk = tekel, tahan = lari + press)
+ *   terancam  : Sliding menjadi Tangkis
  * Jurus TIDAK punya tombol tersendiri: jurus adalah versi "tahan sampai emas" dari tombol yang sama.
  * `smart` (L / medali tenaga) adalah jalan pintas yang memilih jurus sesuai situasi.
  */
 export type Btn = 'pass' | 'through' | 'shoot' | 'sprint';
-export const FLICK = 26;
-interface Press { ctx: string; dx: number; dy: number; dead: boolean }
+export const FLICK = 26, TAP = 240;
+interface Press { ctx: string; dx: number; dy: number; dead: boolean; at: number }
 export class Input {
   mx = 0; mz = 0; keys = new Set<string>(); private down: Partial<Record<Btn, Press>> = {}; private queue: Action[] = []; smart: null | { kind: HoldKind } = null; private padPrev: boolean[] = []; private padStick = false; device: 'touch' | 'keyboard' | 'gamepad' = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keyboard'; onPause = () => { }; onHold = (_b: Btn, _on: boolean) => { }; stickX = 0; stickZ = 0; lastFlick = 0;
   constructor(private state: () => MatchState | null) {
@@ -26,13 +27,13 @@ export class Input {
   private me() { const s = this.state(); return s ? s.players[s.ctrl[0]] : null; }
   private ready(slot: 'shoot' | 'through' | 'skill' | 'save') { const s = this.state(), p = slot === 'save' ? s?.players.find(q => q.team === 0 && q.role === 'keeper') : this.me(); const j = p && CHARS[p.char].jurus[slot]; return !!j && s!.teams[0].energy >= JURUS[j].cost; }
   private defend() { if (this.ctx() === 'save' && this.ready('save')) this.queue.push({ t: 'save' }); else this.queue.push({ t: 'tackle' }); }
-  press(b: Btn) {
-    if (this.down[b]) return; const c = this.ctx(); this.down[b] = { ctx: c, dx: 0, dy: 0, dead: false }; this.onHold(b, true); const atk = c === 'attack' || c === 'keeper'; if (atk || b === 'sprint') return;
-    this.down[b]!.dead = true; if (b === 'pass') this.queue.push({ t: 'switch' }); if (b === 'through') this.queue.push({ t: 'slide' }); if (b === 'shoot') this.defend();
+  press(b: Btn, at = performance.now()) {
+    if (this.down[b]) return; const c = this.ctx(); this.down[b] = { ctx: c, dx: 0, dy: 0, dead: false, at }; this.onHold(b, true); const atk = c === 'attack' || c === 'keeper'; if (atk || b === 'sprint') return;
+    this.down[b]!.dead = true; if (b === 'pass') this.queue.push({ t: 'switch' }); if (b === 'through') this.queue.push({ t: 'slide' }); if (b === 'shoot') this.queue.push(c === 'save' && this.ready('save') ? { t: 'save' } : { t: 'slide' });
   }
   drag(b: Btn, dx: number, dy: number) { const p = this.down[b]; if (!p) return; p.dx = dx; p.dy = dy; if (b === 'sprint' && !p.dead && Math.hypot(dx, dy) > FLICK) { p.dead = true; this.flickSkill(dx, dy); } }
   gesture(b: Btn): 'up' | 'down' | 'side' | null { const p = this.down[b]; if (!p || Math.hypot(p.dx, p.dy) < FLICK) return null; return Math.abs(p.dy) > Math.abs(p.dx) * .8 ? p.dy < 0 ? 'up' : 'down' : 'side'; }
-  release(b: Btn, cancel = false) { const p = this.down[b]; if (!p) return; const g = this.gesture(b); delete this.down[b]; this.onHold(b, false); if (p.dead || cancel || b === 'sprint') return; this.fire(b, g); }
+  release(b: Btn, cancel = false, now = performance.now()) { const p = this.down[b]; if (!p) return; const g = this.gesture(b); delete this.down[b]; this.onHold(b, false); if (b === 'sprint' && !p.dead && !cancel && p.ctx !== 'attack' && p.ctx !== 'keeper' && now - p.at < TAP) this.queue.push({ t: 'tackle' }); if (p.dead || cancel || b === 'sprint') return; this.fire(b, g); }
   private fire(b: Btn, g: 'up' | 'down' | 'side' | null) {
     const me = this.me(); if (!me) return; const gold = me.charge >= CHARGE_GOLD && me.holdKind === b;
     if (b === 'shoot') this.queue.push(g === 'side' ? { t: 'fake' } : { t: 'shoot', mode: g === 'up' ? 'chip' : g === 'down' ? 'finesse' : 'normal', jurus: gold && !g });
@@ -59,7 +60,7 @@ export class Input {
     const me = this.me(), s = this.state(); let hold: HoldKind | null = null; const own = me && s!.ball.owner === me.id;
     for (const b of ['shoot', 'through', 'pass'] as const) { const p = this.down[b]; if (p && !p.dead) { if (!own) { if (s!.phase === 'play' && s!.ball.owner >= 0) p.dead = true; continue; } hold = b; if (me!.charge >= CHARGE_AUTO) { p.dead = true; this.fire(b, this.gesture(b)); } } }
     if (this.smart) { if (!own) this.smart = null; else { hold = this.smart.kind; if (me!.charge >= CHARGE_GOLD + .03 && me!.holdKind === hold) { this.queue.push(hold === 'shoot' ? { t: 'shoot', mode: 'normal', jurus: true } : { t: 'through', lob: false, jurus: true }); this.smart = null; } } }
-    const act = this.queue.shift(); return { mx: x, mz: z, sprint: !!this.down.sprint, hold: act ? null : hold, act };
+    const act = this.queue.shift(); return { mx: x, mz: z, sprint: !!this.down.sprint, hold: act ? null : hold, act, press: !!this.down.sprint && !own };
   }
   isDown(b: Btn) { return !!this.down[b]; }
 }

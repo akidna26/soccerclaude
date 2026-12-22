@@ -176,7 +176,8 @@ function movePlayer(s: MatchState, p: Player, c: Command) {
     case 'move': {
       const spr = c.sprint && !p.tired && mag > .3 && !p.charge;
       v = spr ? 5.75 + S.speed * .019 : 3.7 + S.speed * .011; if (has) v *= .84 + S.dribble * .0012; if (p.charge > 0) v *= .62; if (p.boost > 0) v *= 1.17; if (p.tired) v *= .86;
-      acc = 20 + S.dribble * .16; p.stamina = clamp(p.stamina + (spr ? -(19 - S.stamina * .1) : 7 + S.stamina * .05) * dt, 0, 100);
+      acc = spr ? 18 + S.dribble * .12 : 20 + S.dribble * .14; // ngebut punya momentum: belok melengkung, tidak patah
+      p.stamina = clamp(p.stamina + (spr ? -(19 - S.stamina * .1) : 7 + S.stamina * .05) * dt, 0, 100);
       if (p.stamina <= 1) p.tired = true; if (p.stamina > 28) p.tired = false; break;
     }
     case 'windup': v = p.pending?.jurus ? .6 : 2.6; break;
@@ -201,6 +202,7 @@ function movePlayer(s: MatchState, p: Player, c: Command) {
     else if (p.st === 'hold') want = mag > .2 ? Math.atan2(mx, mz) : Math.atan2(dirOf(p.team), 0);
     else if (p.role === 'keeper' && !has && sp < 4.2) want = Math.atan2(s.ball.x - p.x, s.ball.z - p.z);
     else if (p.charge > 0 && p.holdKind === 'shoot') want = Math.atan2(dirOf(p.team) * PITCH.hw - p.x, -p.z * .7);
+    else if (!has && sp < 4.6 && s.ball.owner >= 0 && s.players[s.ball.owner].team !== p.team && Math.hypot(s.ball.x - p.x, s.ball.z - p.z) < 3) want = Math.atan2(s.ball.x - p.x, s.ball.z - p.z);
     else if (sp > .5) want = Math.atan2(p.vx, p.vz); else if (!has) want = Math.atan2(s.ball.x - p.x, s.ball.z - p.z);
     const rate = (8 + S.dribble * .08) * dt * (p.st === 'windup' ? 2 : 1); p.face += clamp(angDiff(p.face, want), -rate, rate);
   }
@@ -264,21 +266,21 @@ function keepers(s: MatchState, ev: GameEvent[]) {
     if (k.role !== 'keeper') continue; const dir = dirOf(k.team);
     if (!sh || sh.team === k.team || b.owner >= 0) { continue; }
     const j = k.beton > 0 ? CHARS[k.char].jurus.save! : null, S = st(k);
-    if (k.react < 0) k.react = .30 - S.save * .0017 + rnd(s) * .1 + (sh.jurus === 'roket' ? .02 : 0);
+    if (k.react < 0) k.react = .222 - S.save * .0008 + rnd(s) * .1 + (sh.jurus === 'roket' ? .02 : 0);
     const cr = crossing(b, k.x + dir * .15, !(b.aT > 0 && sh.age < sh.t0 * (sh.jurus === 'pisang' ? .55 : .3)) || !!j);
     if (cr && k.st === 'move' && sh.age > k.react && cr.t < (j ? .5 : .62)) {
       const dz = cr.z - k.z; const goalBound = Math.abs((crossing(b, -dir * PITCH.hw) ?? cr).z) < PITCH.goalHalf + .5;
       if (goalBound && (Math.abs(dz) > .45 || cr.y > 1.2)) {
-        setSt(k, 'dive', .5); k.diveDir = Math.sign(dz) || 1; k.diveZ = cr.z; k.diveY = clamp(cr.y, .2, 2.1); const mv = (j ? 8.5 : 3.7 + S.save * .021); const need = Math.max(0, Math.abs(dz) - .62); k.vz = k.diveDir * Math.min(mv, need / Math.max(.07, cr.t)); k.vx = 0; k.face = Math.atan2(dir, 0); ev.push({ e: 'dive', by: k.id });
+        setSt(k, 'dive', .5); k.diveDir = Math.sign(dz) || 1; k.diveZ = cr.z; k.diveY = clamp(cr.y, .2, 2.1); const mv = (j ? 8.5 : 4.6 + S.save * .0105); const need = Math.max(0, Math.abs(dz) - .62); k.vz = k.diveDir * Math.min(mv, need / Math.max(.07, cr.t)); k.vx = 0; k.face = Math.atan2(dir, 0); ev.push({ e: 'dive', by: k.id });
       }
     }
     // kontak: tangan (saat terkam) atau badan
     const px = b.x - b.vx * TICK, pz = b.z - b.vz * TICK; const wall = j === 'benteng';
     const hz = k.z + (k.st === 'dive' ? k.diveDir * Math.min(.72, k.t * 4.5) : 0), hy = k.st === 'dive' ? k.diveY : .9;
-    const near = Math.min(segDist(px, pz, b.x, b.z, k.x, k.z) - (wall ? .72 : .08), segDist(px, pz, b.x, b.z, k.x, hz) - (j ? .16 : 0)); const vy = Math.abs(b.y - hy);
+    const near = Math.min(segDist(px, pz, b.x, b.z, k.x, k.z) - (wall ? 1.0 : .08), segDist(px, pz, b.x, b.z, k.x, hz) - (j ? .16 : 0)); const vy = Math.abs(b.y - hy);
     if (near > .36 || (vy > (wall ? 1.3 : k.st === 'dive' ? .62 : 1.05)) || k.touchCd > 0 || k.st === 'fall') continue;
     k.touchCd = .6; const f = sh.force, speed = Math.hypot(b.vx, b.vz);
-    let pSave = .70 + S.save * .0026 - Math.max(0, speed - 15) * .016; if (f > 0) pSave = .62 - f * .42 + S.save * .001; if (j) pSave = (f > 0 ? .86 : .99) - (wall ? .05 : 0);
+    let pSave = .787 + S.save * .0016 - Math.max(0, speed - 15) * .016; if (f > 0) pSave = .67 - f * .42 + S.save * .001; if (j) pSave = (f > 0 ? .86 : .99);
     if (rnd(s) > pSave) { // tembus
       ev.push({ e: 'burst', by: k.id }); b.vx *= .8; b.vz = b.vz * .8; b.aT = 0; if (k.st !== 'dive') setSt(k, 'fall', .9); k.vx = -dir * 3; continue;
     }
@@ -316,6 +318,11 @@ export function step(s: MatchState, cmds: Partial<Record<TeamId, Command>>): Gam
     if (h && s.ctrl[p.team] === p.id) {
       const c = { ...h };
       if (Math.hypot(c.mx, c.mz) < .15 && s.ball.owner < 0 && p.receive > 0) { const m = meet(s, p), d = Math.hypot(m.x - p.x, m.z - p.z) || 1; if (d > .15) { c.mx = (m.x - p.x) / d; c.mz = (m.z - p.z) / d; c.sprint = d > 1.5; } }
+      const o = s.ball.owner >= 0 ? s.players[s.ball.owner] : null;
+      if (c.press && o && o.team !== p.team && o.st !== 'hold') { // Press: menutup sisi gawang sambil tetap bisa dikemudikan
+        const gx = -dirOf(p.team) * PITCH.hw - o.x, gd = Math.hypot(gx, o.z) || 1, tx = o.x + gx / gd * .75 + o.vx * .22 - p.x, tz = o.z - o.z / gd * .75 + o.vz * .22 - p.z, d = Math.hypot(tx, tz) || 1;
+        if (d < 4.5) { const k = Math.hypot(c.mx, c.mz) > .15 ? .6 : 1, g = Math.min(1, d / .5); c.mx = lerp(c.mx, tx / d * g, k); c.mz = lerp(c.mz, tz / d * g, k); c.sprint = d > .9; }
+      }
       return c;
     }
     return aiCommand(s, p);

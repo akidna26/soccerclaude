@@ -5,7 +5,8 @@ Mengacu pada GDD v1.0. Yang bertanda *asumsi* bisa diubah.
 | Bagian GDD | Keputusan | Alasan | Status |
 |---|---|---|---|
 | §11.2 | Jurus tidak lagi hanya lewat tombol L. Jurus adalah versi "tahan sampai emas" dari tombol yang sama; L tetap ada sebagai jalan pintas | Permintaan pemilik: pemetaan standar gim bola mobile | Diputuskan |
-| §11.2 | Empat tombol konteks dengan geser. Ganti pemain memakai tombol Oper saat bertahan | Pola gim bola mobile. Letak tombol ganti pemain di gim rujukan tidak terkonfirmasi | Sebagian asumsi |
+| §11.2 | Lari & Skill di pojok, Umpan di kirinya, Terobosan di atas Umpan, Tembak di atas Lari. Tekel ada di tombol Lari | Tata letak FC Mobile menurut sumber komunitas | Diputuskan |
+| §11.2 | Saat bertahan, Ganti menempati letak Umpan dan Sliding menempati letak Tembak | Nama tombolnya terkonfirmasi, letak persisnya belum | Asumsi |
 | §3.3 | Three.js, 3D penuh. Lukisan acuan diproyeksikan ke dunia | Mendekati gaya acuan sambil tetap jalan di browser | Menunggu validasi visual |
 | §13.2 | Danu menjadi kiper kedua | Enam karakter untuk 3 lawan 3 butuh dua kiper; statistik bertahannya tertinggi | Asumsi |
 | §13.2 | Nilai menyelamatkan dipisah dari nilai bertahan | Membedakan kiper dari bek | Asumsi |
@@ -27,4 +28,5 @@ Mengacu pada GDD v1.0. Yang bertanda *asumsi* bisa diubah.
 
 | Versi | Tanggal | Isi |
 |---|---|---|
+| 0.3 | 2026-12-22 | Umpan balik pemilik: tombol disusun ulang mengikuti FC Mobile, selalu mendatar di HP, animasi berpegas dengan kecondongan dan gerak lanjutan, momentum lari, beban grafis HP turun |
 | 0.2 | 2026-12-22 | Build 3D pertama: MVP Gawang Sandal, kontrol gaya mobile, tujuh jurus |

@@ -5,7 +5,7 @@ const hook = `(()=>{bola.log=[];const h=bola.stage.handle.bind(bola.stage);bola.
 let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'LULUS' : 'GAGAL', n, v ? '' : x); if (!v) bad++; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const open = async (touch) => { const c = await b.newContext({ viewport: { width: 640, height: 320 }, hasTouch: touch, isMobile: touch }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && p.errs.push(m.text())); await p.goto(URL_); await p.waitForFunction(() => document.documentElement.dataset.ready, null, { timeout: 60000 }); return p; };
+  const open = async (touch, w = 640, h = 320) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => m.type() === 'error' && p.errs.push(m.text())); await p.goto(URL_); await p.waitForFunction(() => document.documentElement.dataset.ready, null, { timeout: 60000 }); return p; };
   const until = (p, f, a) => p.waitForFunction(f, a, { timeout: 25000, polling: 50 }).then(() => true, () => false), log = p => p.evaluate(() => bola.log.join('\n').slice(0, 700));
   const begin = async p => { await p.click('[data-a=pick]'); await p.click('[data-a=start]'); await p.evaluate(`${hook};bola.ff(110)`); };
   const saw = (p, re) => until(p, r => bola.log.some(l => new RegExp(r).test(l)), re);
@@ -30,5 +30,20 @@ let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'LULUS' : 'GAGAL', n
     await p.evaluate(`bola.ff(240);(${place})(0,0,0)`); await T('touchStart', [{ ...sp, id: 5 }]); await T('touchMove', [{ x: sp.x - 45, y: sp.y, id: 5 }]); ok('sentuh: geser Lari = gocek', await until(p, () => bola.state.players[0].st === 'skill' || bola.log.some(l => /skill|dribble/.test(l))), await p.evaluate(() => bola.state.players[0].st)); await T('touchEnd', []);
     ok('sentuh: tanpa galat halaman', !p.errs.length, p.errs.join('|'));
   }
-  await Promise.all([desk(), hp()]); await b.close(); console.log(bad ? bad + ' gagal' : 'semua lulus'); process.exit(bad ? 1 : 0);
+  // Pertahanan: lawan memegang bola di depan pemain
+  const foe = `(()=>{(${place})(0,-4,0);const s=bola.state,o=s.players[3];o.x=-1.6;o.z=0;s.ball.owner=3;s.ball.x=-2.1;s.ball.z=0;s.ball.last=3;s.ball.lastTeam=1;s.players[1].x=8})()`;
+  async function tegak() { // HP terkunci tegak: gim harus tetap mendatar dan sentuhan ikut terkonversi
+    const p = await open(true, 320, 640), cdp = await p.context().newCDPSession(p); await begin(p);
+    const box = await p.evaluate(() => { const a = document.querySelector('#app'); return [a.clientWidth, a.clientHeight, a.classList.contains('rot')].join(); }); ok('tegak: gim diputar jadi 640x320', box === '640,320,true', box);
+    const T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), c = async s => { const r = await p.locator(s).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const sp = await c('.b.sprint'), sh = await c('.b.shoot'), ps = await c('.b.pass'), th = await c('.b.through'); ok('tegak: Lari di pojok, Umpan di kirinya, Tembak di atasnya, Terobosan di atas Umpan', ps.y < sp.y - 40 && sh.x > sp.x + 40 && th.x > ps.x + 40 && th.y < sh.y - 40);
+    await p.evaluate(`(${place})(0,0,0)`); await T('touchStart', [{ x: 90, y: 100, id: 1 }]); await T('touchMove', [{ x: 90, y: 150, id: 1 }]); ok('tegak: geser searah lebar gim = lari ke kanan', await until(p, () => bola.state.players[0].x > .6), await p.evaluate(() => [bola.input.stickX, bola.input.stickZ].join())); await T('touchEnd', []);
+    await p.evaluate(foe); await until(p, () => document.querySelector('#hud').classList.contains('def')); ok('bertahan: label ala FC Mobile', await p.evaluate(() => ['sprint', 'shoot', 'pass'].map(b => document.querySelector('.b.' + b + ' span').textContent).join() === 'Lari & Tekel,Sliding,Ganti'));
+    await p.evaluate(foe); await Promise.all([T('touchStart', [{ ...sp, id: 2 }]), T('touchEnd', [])]); ok('bertahan: ketuk Lari & Tekel = tekel', await saw(p, 'CMD.*"tackle"'), await log(p));
+    await p.evaluate(foe); await T('touchStart', [{ ...sp, id: 3 }]); await p.waitForTimeout(700); await T('touchEnd', []); ok('bertahan: tahan = menempel, bukan tekel', !(await log(p)).includes('CMD'), await log(p));
+    await p.evaluate(foe); await T('touchStart', [{ ...sh, id: 4 }]); await T('touchEnd', []); ok('bertahan: Sliding di letak Tembak', await saw(p, 'CMD.*"slide"'), await log(p));
+    await p.evaluate(() => bola.act('layout')); await p.waitForTimeout(100); await p.evaluate(() => 0); const q = await c('.b.sprint'); await T('touchStart', [{ ...q, id: 5 }]); await T('touchMove', [{ x: q.x + 20, y: q.y - 30, id: 5 }]); await T('touchEnd', []); const q2 = await c('.b.sprint'); ok('atur tombol: tombol ikut jari dan tersimpan', Math.abs(q2.y - q.y + 30) < 3 && Math.abs(q2.x - q.x - 20) < 3 && await p.evaluate(() => !!localStorage.getItem('bola.tombol')), JSON.stringify([q, q2]));
+    ok('tegak: tanpa galat halaman', !p.errs.length, p.errs.join('|'));
+  }
+  await Promise.all([desk(), hp(), tegak()]); await b.close(); console.log(bad ? bad + ' gagal' : 'semua lulus'); process.exit(bad ? 1 : 0);
 })();
