@@ -1,0 +1,30 @@
+# Keputusan dan asumsi
+
+Mengacu pada GDD v1.0. Yang bertanda *asumsi* bisa diubah.
+
+| Bagian GDD | Keputusan | Alasan | Status |
+|---|---|---|---|
+| §11.2 | Jurus tidak lagi hanya lewat tombol L. Jurus adalah versi "tahan sampai emas" dari tombol yang sama; L tetap ada sebagai jalan pintas | Permintaan pemilik: pemetaan standar gim bola mobile | Diputuskan |
+| §11.2 | Empat tombol konteks dengan geser. Ganti pemain memakai tombol Oper saat bertahan | Pola gim bola mobile. Letak tombol ganti pemain di gim rujukan tidak terkonfirmasi | Sebagian asumsi |
+| §3.3 | Three.js, 3D penuh. Lukisan acuan diproyeksikan ke dunia | Mendekati gaya acuan sambil tetap jalan di browser | Menunggu validasi visual |
+| §13.2 | Danu menjadi kiper kedua | Enam karakter untuk 3 lawan 3 butuh dua kiper; statistik bertahannya tertinggi | Asumsi |
+| §13.2 | Nilai menyelamatkan dipisah dari nilai bertahan | Membedakan kiper dari bek | Asumsi |
+| §8.1 | Cara kerja Umpan Siluman dan Benteng Gang | GDD belum merinci | Usulan |
+| §21.2 | Lapangan 32 × 17,4 m, gawang 3,6 × 2 m, tanpa out samping | Tempo cepat, sedikit jeda | Asumsi |
+| §21.2 | Durasi 2/3/5 menit, seri lanjut Gol Emas 60 detik | Sesi singkat di HP | Asumsi |
+| §10 | Event lingkungan hanya hiasan | Di luar cakupan MVP dan menjaga laga adil | Diputuskan |
+
+# Milestone berikutnya
+
+1. **Validasi visual** oleh pemilik proyek. Konten baru menunggu ini.
+2. **Uji di HP sungguhan:** FPS, ukuran tombol, dan seberapa mudah cincin emas dipahami. Sasaran awal: 30 FPS di HP kelas menengah.
+3. **Playtest 5–8 orang**, laga lima menit. Pertanyaan utama: apakah mereka mau main lagi?
+4. Sesuaikan jumlah gol, kesulitan, dan harga tenaga jurus dari hasilnya.
+5. Ganti placeholder yang paling mengganggu, kemungkinan besar suara dan model karakter.
+6. Baru sesudahnya: dua pemain satu perangkat, lalu Gawang Bambu.
+
+# Perubahan
+
+| Versi | Tanggal | Isi |
+|---|---|---|
+| 0.2 | 2026-12-22 | Build 3D pertama: MVP Gawang Sandal, kontrol gaya mobile, tujuh jurus |

@@ -1,0 +1,9 @@
+<!doctype html><body style="margin:0;background:#c98"><script type="module">
+import * as THREE from 'three'; import {Character} from '/src/view/character.ts'; import {LOOKS,WARGA} from '/src/view/looks.ts'; import * as PZ from '/src/view/poses.ts';
+const R=new THREE.WebGLRenderer({antialias:true}); R.setSize(1500,820); document.body.append(R.domElement); const s=new THREE.Scene(); s.background=new THREE.Color('#d9a066'); R.outputColorSpace=THREE.SRGBColorSpace;
+const q=new URLSearchParams(location.search), mode=q.get('m')||'line'; const cam=new THREE.PerspectiveCamera(mode==='face'?16:26,1500/820,.1,99);
+const t0=performance.now(); const P=[PZ.hero(0,0),PZ.run(1.0,7,0,true),PZ.kick(1,0,1),PZ.kick(1,.6,1),PZ.dive(.25,1,.5,false),PZ.slide(.4),PZ.cheer(.2,0),PZ.lunge(.3),PZ.wall(.5)];
+const list=[...Object.values(LOOKS),...WARGA]; list.forEach((L,i)=>{const c=new Character(L,i+1); s.add(c.root); c.root.position.x=(i-4)*.95; c.root.rotation.y=mode==='face'?.25:mode==='back'?2.6:.35; c.apply(mode==='pose'?P[i]:PZ.hero(0,i),.016); c.face(mode==='pose'?['calm','grit','focus','shout','grit','grit','happy','focus','shout'][i]:['calm','happy','calm','happy','grit','shout','happy','calm','shock'][i]);});
+console.log('build ms',performance.now()-t0, list.length);
+if(mode==='face'){const n=+(q.get('n')||0);cam.position.set((n-4)*.95+.9,1.42,4.6);cam.lookAt((n-4)*.95+.9,1.36,0)} else {cam.position.set(0,1.5,9.4);cam.lookAt(0,.85,0)} R.render(s,cam); console.log('tri',R.info.render.triangles); document.title='ok';
+</script>

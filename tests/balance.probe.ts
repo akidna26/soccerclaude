@@ -1,0 +1,5 @@
+declare const process: any;
+import { it } from 'vitest'; import { createMatch, step } from '../src/sim/match'; import type { CharId } from '../src/sim/types';
+const A:CharId[]=['bima','rara','jabrik'],B:CharId[]=['ucup','adit','danu'];
+const T:Record<string,[CharId[],CharId[]]>={AB:[A,B],BA:[B,A],mirrorA:[A,A],mirrorB:[B,B],keeperswap:[['bima','rara','danu'],['ucup','adit','jabrik']],mix:[['bima','adit','jabrik'],['ucup','rara','danu']],mix2:[['bima','ucup','jabrik'],['adit','rara','danu']]};
+it('probe',()=>{const [sh0,shn]=(process.env.SHARD??'0/1').split('/').map(Number);for(const k of Object.keys(T).filter((_,i)=>i%shn===sh0)){const w=[0,0,0],g=[0,0],sh=[0,0],sv=[0,0],ps=[0,0];for(let i=0;i<50;i++){const s=createMatch({teams:T[k],duration:180,difficulty:1,seed:i*77+1,ctrl:[false,false]});while(s.phase!=='end')step(s,{});const[a,b]=s.teams;w[a.score>b.score?0:a.score<b.score?1:2]++;[a,b].forEach((t,j)=>{g[j]+=t.score/50;sh[j]+=t.shots/50;sv[j]+=t.saves/50;ps[j]+=t.poss/50});}console.log(k,w,'gol',g.map(x=>x.toFixed(1)),'shots',sh,'saves',sv,'poss',ps.map(x=>x|0));}},1e5);
