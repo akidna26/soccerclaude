@@ -51,7 +51,7 @@ function keeperAi(s: MatchState, p: Player, c: Command): Command {
   }
   if (!b.shot) p.ai.saveTried = false;
   const free = b.owner < 0 && !b.shot;
-  if (free && Math.abs(b.x - gx) < 5 && Math.abs(b.z) < 4.6) {
+  if (free && Math.abs(b.x - gx) < 6 && Math.abs(b.z) < 5.4) {
     const m = meet(s, p); const opp = Math.min(...s.players.filter(o => o.team !== p.team).map(o => meet(s, o).t));
     if (m.t < opp + .1) { go(c, p, m.x, m.z, .05, .5); return c; }
   }
@@ -80,7 +80,7 @@ function fieldAi(s: MatchState, p: Player, c: Command): Command {
     // menggiring: ke gawang sambil menghindari lawan
     let ax = (gx - dir * 3) - p.x, az = -p.z * .5; const al = Math.hypot(ax, az) || 1; ax /= al; az /= al;
     for (const o of of) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz); if (d < 4 && (o.x - p.x) * dir > -1) { const w = (4 - d) / 4 * 1.5; az += (Math.abs(dz) < .3 ? ((p.id % 3) % 2 ? 1 : -1) : Math.sign(dz)) * w; ax += dx / d * w * .25; } }
-    if (Math.abs(p.z) > 7.4) az -= Math.sign(p.z) * 1.2;
+    if (Math.abs(p.z) > PITCH.hd - 1.5) az -= Math.sign(p.z) * 1.2;
     const m = Math.hypot(ax, az) || 1; c.mx = ax / m; c.mz = az / m; c.sprint = near.d > 2.6 && p.stamina > 35 && gd > 6;
     if (now < p.ai.next) return c;
     p.ai.next = now + L.react * (.7 + rnd(s) * .8);
@@ -93,7 +93,7 @@ function fieldAi(s: MatchState, p: Player, c: Command): Command {
       const blocked = of.some(o => segDist(p.x, p.z, mate.x, mate.z, o.x, o.z) < .8);
       if ((near.d < 2 && mOpen > 1.8 && !blocked && r < .75) || (ahead > 1.5 && mOpen > 2.6 && !blocked && r < .22 + st.pass / 500)) {
         if (tj && e >= JURUS[tj].cost && ahead > 1 && rnd(s) < L.jurus) plan(p, now, 'through', CHARGE_GOLD + .05, { t: 'through', lob: false, jurus: true });
-        else if (ahead > 0 && Math.abs(mate.x) < 11 && rnd(s) < .4) plan(p, now, 'through', .12, { t: 'through', lob: false, jurus: false });
+        else if (ahead > 0 && Math.abs(mate.x) < PITCH.hw - 5 && rnd(s) < .4) plan(p, now, 'through', .12, { t: 'through', lob: false, jurus: false });
         else plan(p, now, 'pass', .08, { t: 'pass', lob: false });
         return c;
       }
@@ -108,14 +108,14 @@ function fieldAi(s: MatchState, p: Player, c: Command): Command {
 
   if (owner && owner.team === p.team) { // dukung serangan: isi sisi kosong di depan
     const wob = Math.sin(now * .9 + (p.id % 3) * 2) * 1.1;
-    if (owner.role === 'keeper') { go(c, p, -dir * 5 + dir * (p.id % 3) * 3.4, ((p.id % 3) % 2 ? 1 : -1) * 4.6 + wob, .5, 3); return c; }
-    const tz = owner.z > 0 ? -3.6 : 3.6; go(c, p, clamp(owner.x + dir * (3.6 + wob * .6), -12, 12), tz + wob, .5, 3.5); return c;
+    if (owner.role === 'keeper') { go(c, p, -dir * 8.5 + dir * (p.id % 3) * 5, ((p.id % 3) % 2 ? 1 : -1) * 6.2 + wob, .5, 3); return c; }
+    const tz = owner.z > 0 ? -5 : 5; go(c, p, clamp(owner.x + dir * (4.8 + wob * .6), 4.5 - PITCH.hw, PITCH.hw - 4.5), tz + wob, .5, 3.5); return c;
   }
   const field = [p, ...mates];
   if (!owner) { // bola liar
     if (b.pass?.to === p.id) { const m = meet(s, p); go(c, p, m.x, m.z, .05, 1.2); return c; }
     const mine = meet(s, p); const first = field.every(q => q.id === p.id || meet(s, q).t >= mine.t - .02);
-    if (first && !(b.shot && b.shot.team === p.team && Math.abs(b.x) > 10)) { go(c, p, mine.x, mine.z, .05, 1); return c; }
+    if (first && !(b.shot && b.shot.team === p.team && Math.abs(b.x) > PITCH.hw - 6)) { go(c, p, mine.x, mine.z, .05, 1); return c; }
     go(c, p, b.x - dir * 4, -Math.sign(b.z || 1) * 2.6, .6, 4); return c;
   }
   // bertahan: satu menekan, satu menutup jalur
@@ -127,6 +127,7 @@ function fieldAi(s: MatchState, p: Player, c: Command): Command {
     const lead = .22, d = Math.hypot(tgt.x - p.x, tgt.z - p.z), goalside = (tgt.x - p.x) * dir > 0;
     const px = tgt.x + tgt.vx * lead - dir * (d > 2.4 ? .9 : .2), pz = tgt.z + tgt.vz * lead;
     go(c, p, px, pz, .1, goalside ? 3.2 : 1.2); c.mx *= L.press; c.mz *= L.press;
+    if (tgt.st === 'windup' && tgt.pending?.kind === 'shot' && d < 3.2 && p.st === 'move' && now >= p.ai.next) { p.ai.next = now + .5; if (rnd(s) < L.tackle) c.act = { t: 'block' }; return c; }
     if (now >= p.ai.next && p.st === 'move' && d < 2.1) {
       p.ai.next = now + L.react * (1.1 + rnd(s));
       if (d < 1.35 && rnd(s) < L.tackle * (tgt.iframe > 0 ? .4 : 1)) c.act = { t: 'tackle' };

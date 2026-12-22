@@ -15,12 +15,12 @@ export type Action =
   | { t: 'pass'; lob: boolean; go?: boolean }
   | { t: 'through'; lob: boolean; jurus: boolean }
   | { t: 'skill'; dx: number; dz: number; jurus: boolean }
-  | { t: 'tackle' } | { t: 'slide' } | { t: 'switch' } | { t: 'rush' } | { t: 'save' };
+  | { t: 'tackle' } | { t: 'block' } | { t: 'slide' } | { t: 'switch' } | { t: 'rush' } | { t: 'save' };
 
 /** One tick of intent. Keyboard, touch, gamepad, AI and (later) the network all produce this. */
-export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action; /** Tahan Lari saat bertahan: menempel pembawa bola. */ press?: boolean; /** Tahan Bek ke-2: rekan ikut menekan pembawa bola. */ second?: boolean }
+export interface Command { mx: number; mz: number; sprint: boolean; hold: HoldKind | null; act?: Action; /** Tahan Rebut: mengejar bola dan merebut otomatis begitu terjangkau. */ press?: boolean; /** Rekan ikut menekan pembawa bola (keyboard F). */ second?: boolean }
 
-export type PState = 'move' | 'windup' | 'kick' | 'tackle' | 'slide' | 'skill' | 'stumble' | 'fall' | 'dive' | 'wall' | 'hold';
+export type PState = 'move' | 'windup' | 'kick' | 'tackle' | 'slide' | 'skill' | 'stumble' | 'fall' | 'dive' | 'wall' | 'block' | 'hold';
 
 export interface Player {
   id: number; team: TeamId; role: Role; char: CharId;
@@ -33,6 +33,7 @@ export interface Player {
   iframe: number; boost: number; touchCd: number;
   diveZ: number; diveY: number; diveDir: number; react: number;
   beton: number;           // remaining window of a keeper jurus
+  guard: number;           // tangkisan manual kiper: > .7 = sedang siaga, sisanya jeda
   rush: number;            // kiper maju menyongsong bola
   go: number;              // lari ke depan setelah mengumpan
   receive: number;         // seconds of "running onto a pass" assist
@@ -65,7 +66,7 @@ export type GameEvent =
   | { e: 'jurus'; by: number; jurus: JurusId }
   | { e: 'trap'; by: number } | { e: 'intercept'; by: number }
   | { e: 'bounce'; v: number } | { e: 'post'; x: number; z: number } | { e: 'wall' }
-  | { e: 'block'; by: number; jurus: boolean }
+  | { e: 'block'; by: number; jurus: boolean } | { e: 'clear'; by: number } | { e: 'guard'; by: number }
   | { e: 'dive'; by: number } | { e: 'catch'; by: number; jurus: JurusId | null } | { e: 'deflect'; by: number; jurus: JurusId | null } | { e: 'burst'; by: number }
   | { e: 'tackle'; by: number } | { e: 'tackleWin'; by: number; on: number; slide: boolean } | { e: 'tackleMiss'; by: number }
   | { e: 'skill'; by: number } | { e: 'fake'; by: number } | { e: 'switch'; to: number }

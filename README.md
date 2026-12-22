@@ -1,6 +1,6 @@
 # Bola Sore: Liga Kampung
 
-Sepak bola jalanan 3 lawan 3 di gang kampung, melawan AI, langsung di browser. Build ini (v0.3) mencakup MVP dari GDD v1.0: satu arena **Gawang Sandal**, enam karakter, tujuh jurus.
+Sepak bola jalanan 3 lawan 3 di gang kampung, melawan AI, langsung di browser. Build ini (v0.4) mencakup MVP dari GDD v1.0: satu arena **Gawang Sandal**, enam karakter, tujuh jurus.
 
 ![Laga](docs/render/laga.jpg)
 
@@ -18,18 +18,23 @@ npm install
 npm run dev
 ```
 
-`npm run build` menghasilkan satu berkas, `dist/index.html` (sekitar 2,3 MB), yang bisa dibuka langsung tanpa server.
+`npm run build` menghasilkan satu berkas, `dist/index.html` (sekitar 4,8 MB), yang bisa dibuka langsung tanpa server.
 
 ## Kontrol
 
-Tata letak mengikuti FC Mobile: stik di kiri; **Lari & Skill** di pojok kanan bawah, **Umpan** di kirinya, **Terobosan** di atas Umpan, **Tembak** di atas Lari. Letak dan ukurannya bisa diubah lewat Jeda > Atur letak tombol.
+Lima tombol, satu tombol satu fungsi. Warnanya tetap, namanya mengikuti situasi. Letak dan ukurannya bisa diubah lewat Jeda > Atur letak tombol.
 
-| Letak | Menyerang | Bertahan | Keyboard | Gamepad |
+| Tombol | Menyerang | Bertahan | Keyboard | Gamepad |
 |---|---|---|---|---|
-| Pojok kanan bawah | **Lari & Skill**: tahan lari, geser gocek | **Lari & Tekel**: ketuk tekel, tahan menempel lawan | Shift; H gocek, Spasi tekel | RT; stik kanan |
-| Atas Lari | **Tembak**: ketuk/tahan. Geser atas cungkil, bawah melengkung, samping tipuan | **Sliding**, jadi **Tangkis** saat gawang terancam | K | B |
-| Kiri Lari | **Umpan**: geser atas lambung, bawah umpan lalu lari | **Ganti** pemain | J; Q | A; LB |
-| Atas Umpan | **Terobosan**: geser atas lambung | **Bek ke-2**: tahan agar teman ikut menekan, geser bawah kiper maju | E; R kiper maju | Y |
+| Merah | **Tembak**: ketuk, atau tahan untuk tenaga | **Rebut**: tahan untuk mengejar lawan dan merebut bola sambil berdiri | K | B |
+| Hijau | **Umpan** ke teman searah stik | **Ganti** pemain | J | A |
+| Biru / oranye | **Terobosan** ke ruang kosong | **Tekel** meluncur, jauh tapi berisiko | E | Y |
+| Ungu / toska | **Gocek** ke arah stik | **Blok**: pasang badan di jalur bola. Menjadi **Halau** di dekat bola liar dan **Tangkis** saat gawang terancam | Spasi | stik kanan / RB |
+| Abu-abu | **Lari** | **Lari** | Shift | RT |
+
+Tambahan, tidak wajib: geser Tembak ke atas (cungkil), bawah (melengkung), samping (tipuan); geser Umpan ke atas (lambung) atau bawah (umpan lalu lari). Keyboard: Q ganti, R kiper maju, F teman ikut menekan.
+
+Sesaat setelah bola berhasil direbut, Tembak, Terobosan, dan Gocek diabaikan sekitar 0,2 detik supaya ketukan Rebut yang terlambat tidak menjadi tembakan.
 
 Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, lalu lepas.
 
@@ -39,7 +44,7 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 | Tendangan Pisang | Rara, Adit | Tahan Tembak sampai emas |
 | Roket Gang | Ucup | Tahan Tembak sampai emas |
 | Umpan Siluman | Adit | Tahan Terobos sampai emas |
-| Bayangan Gang | Ucup | Geser Lari & Skill ke atas |
+| Bayangan Gang | Ucup | Tahan Gocek |
 | Tangan Beton | Jabrik (kiper) | Tangkis saat tembakan mengancam |
 | Benteng Gang | Danu (kiper) | Tangkis saat tembakan mengancam |
 
@@ -64,21 +69,21 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 - **Gamepad belum diuji dengan perangkat fisik.**
 - Belum ada playtest manusia. Tingkat kesulitan dan serunya laga masih dugaan.
 - Suara karakter memakai text-to-speech bawaan perangkat, dan diam bila tidak ada suara bahasa Indonesia. Musik dan efek adalah sintesis sementara.
-- Karakter dibuat dari kode. Bentuknya lebih sederhana daripada gambar acuan, terutama tangan, lipatan kain, dan rambut.
-- Latar arena adalah lukisan yang diproyeksikan ke geometri. Dari kamera jurus yang rendah, sisi gang memakai cermin dari lukisan yang sama.
+- Beban grafis naik dibanding v0.3: sekitar 11 ribu segitiga per pemain. Resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
+- Rambut, jari, dan lipatan kain masih sederhana. Animasi dibuat dari kode, bukan rekaman gerak manusia.
 - Di HP gim selalu mendatar. Bila layar terkunci tegak, tampilan diputar 90°.
 
 ## Pengujian
 
 | Perintah | Isi | Hasil 22 Des 2026 |
 |---|---|---|
-| `npm test` | 17 uji simulasi: gol, sandal, restart, jurus, snapshot, 60 laga penuh | 17 lulus |
+| `npm test` | 21 uji simulasi: gol, sandal, restart, jurus, rebut, blok, halau, tangkis, snapshot, 60 laga penuh | 21 lulus |
 | `npm run build && npm run test:e2e` | Keyboard dan multi-sentuh di Chromium: gerak, oper, tembak, jurus, bertahan, layar terkunci tegak, atur tombol, jeda, hasil, main lagi | Semua lulus |
 | `tools/probe.sh` | 50 laga AI lawan AI untuk tiap susunan tim | Lihat di bawah |
 
 `test:e2e` memerlukan Playwright dengan Chromium, yang tidak termasuk dependensi proyek.
 
-Keseimbangan (menang kiri – kanan, sisanya seri): tim kembar 21–29 dan 23–26, tim bawaan 29–19 lalu 18–31 saat sisi ditukar, tukar kiper 21–29, susunan lain 22–27 dan 13–36. Yang terakhir, Ucup + Rara melawan Bima + Adit, masih berat sebelah dan perlu disetel setelah playtest. Rata-rata 7–9 gol per laga.
+Keseimbangan (menang kiri – kanan dari 50 laga, sisanya seri): tim kembar 22–26 dan 22–25, tim bawaan 21–26 lalu 28–20 saat sisi ditukar, tukar kiper 17–32, susunan lain 24–25 dan 12–36. Yang terakhir masih berat sebelah dan perlu disetel setelah playtest. Rata-rata 4,3–5,1 gol per laga 3 menit, turun dari 7–9 di v0.3.
 
 ## Dokumen
 

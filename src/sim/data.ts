@@ -1,7 +1,7 @@
 import type { CharDef, CharId, JurusId, JurusSlot } from './types';
 
 /** Arena 01 — Gawang Sandal. Metres. x = panjang lapangan, z = lebar (+z mendekati kamera). */
-export const PITCH = { hw: 16, hd: 8.7, goalHalf: 1.8, goalH: 2.0, wallZ: 9.6, wallX: 18.2, boxD: 4, boxHalf: 3.9 };
+export const PITCH = { hw: 22, hd: 12, goalHalf: 1.8, goalH: 2.0, wallZ: 13, wallX: 24.4, boxD: 5, boxHalf: 4.6 };
 export const TICK = 1 / 60;
 export const BALL_R = 0.15;
 export const GRAV = 14;
@@ -22,7 +22,7 @@ export interface JurusDef { id: JurusId; name: string; slot: JurusSlot; cost: nu
 export const JURUS: Record<JurusId, JurusDef> = {
   halilintar: { id: 'halilintar', name: 'Tendangan Halilintar', slot: 'shoot', cost: 50, windup: .42, speed: 28, curve: 0, force: 1, recovery: .6, shout: 'RASAKAN! TENDANGAN HALILINTAR!', color: '#7fe3ff', desc: 'Tembakan lurus bertenaga petir. Bisa menembus tangkapan biasa.', counter: 'Rebut saat ancang-ancang, atau tahan dengan jurus kiper.' },
   pisang: { id: 'pisang', name: 'Tendangan Pisang', slot: 'shoot', cost: 45, windup: .34, speed: 20, curve: 26, force: .62, recovery: .45, shout: 'BELOK! TENDANGAN PISANG!', color: '#ffd83d', desc: 'Bola melengkung melewati bek dan menipu kiper.', counter: 'Bolanya lebih pelan. Tangkis telat, jangan buru-buru.' },
-  roket: { id: 'roket', name: 'Roket Gang', slot: 'shoot', cost: 45, windup: .22, speed: 31, curve: 0, force: .74, recovery: .55, shout: 'ROKET GANG!', color: '#ff7a2e', desc: 'Ancang-ancang singkat, bola sangat cepat, arah kurang akurat.', counter: 'Tutup jalur tembak dari dekat.' },
+  roket: { id: 'roket', name: 'Roket Gang', slot: 'shoot', cost: 45, windup: .22, speed: 29, curve: 0, force: .6, recovery: .55, shout: 'ROKET GANG!', color: '#ff7a2e', desc: 'Ancang-ancang singkat, bola sangat cepat, arah kurang akurat.', counter: 'Tutup jalur tembak dari dekat.' },
   siluman: { id: 'siluman', name: 'Umpan Siluman', slot: 'through', cost: 30, windup: .2, speed: 17, curve: 9, force: 0, recovery: .25, shout: 'HILANG... UMPAN SILUMAN!', color: '#9d8bff', desc: 'Umpan samar yang tak bisa dipotong di awal lintasan.', counter: 'Jaga penerimanya, bukan bolanya.' },
   bayangan: { id: 'bayangan', name: 'Bayangan Gang', slot: 'skill', cost: 40, windup: 0, speed: 0, curve: 0, force: 0, recovery: 0, shout: 'KEJAR BAYANGANKU!', color: '#ffe27a', desc: 'Lari berbayang, sulit direbut selama sesaat.', counter: 'Mundur dan tunggu efeknya habis.' },
   beton: { id: 'beton', name: 'Tangan Beton', slot: 'save', cost: 40, windup: 0, speed: 0, curve: 0, force: 1, recovery: .5, shout: 'TANGAN BETOOON!', color: '#ffb35c', desc: 'Terkaman jauh dengan jendela waktu sempit.', counter: 'Pancing lebih dulu dengan tembakan tipuan.' },

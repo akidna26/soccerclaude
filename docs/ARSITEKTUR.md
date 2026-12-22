@@ -32,8 +32,7 @@ perangkat / AI / (nanti) jaringan
 
 ## Rendering
 
-- Tanah: lukisan arena diproyeksikan balik menjadi tekstur dari atas (`tools/bake_arena.py`). Konstanta kameranya harus sama dengan `src/view/paintcam.ts`.
-- Karakter: bentuk SDF diubah menjadi mesh bertulang saat gim dimuat, lalu diberi cel shading dan garis luar.
+- Arena: tanah berupa campuran rumput, tanah, dan garis kapur di shader; rumah, pagar, dan pohon digabung per material (`src/view/world.ts`). Pemain dibuat `tools/bake_people.py` dan dibaca dari `people.bin` (`src/view/people.ts`), satu kerangka 15 tulang untuk tiga mesh.
 - Animasi: pose prosedural dengan IK kaki dan tangan, bukan klip rekaman.
 
 # Rencana multiplayer

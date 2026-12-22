@@ -14,7 +14,7 @@ export function createMatch(cfg: Config): MatchState {
   cfg.teams.forEach((list, team) => list.forEach(char => players.push({
     id: players.length, team: team as TeamId, role: CHARS[char].role, char, x: 0, z: 0, vx: 0, vz: 0, face: 0, stamina: 100, tired: false,
     st: 'move', t: 0, dur: 0, charge: 0, holdKind: null, pending: null, hit: false, iframe: 0, boost: 0, touchCd: 0,
-    diveZ: 0, diveY: 0, diveDir: 0, react: -1, beton: 0, rush: 0, go: 0, receive: 0, ai: { next: 0, plan: null, tx: 0, tz: 0, press: false, saveTried: false },
+    diveZ: 0, diveY: 0, diveDir: 0, react: -1, beton: 0, guard: 0, rush: 0, go: 0, receive: 0, ai: { next: 0, plan: null, tx: 0, tz: 0, press: false, saveTried: false },
   })));
   const T = () => ({ score: 0, energy: ENERGY_START, shots: 0, onTarget: 0, saves: 0, tackles: 0, passes: 0, poss: 0 });
   const s: MatchState = { tick: 0, phase: 'kickoff', phaseT: 0, clock: cfg.duration, golden: false, kickTeam: 0, players, ball: newBall(), teams: [T(), T()], ctrl: [-1, -1], rng: cfg.seed | 0, cfg, scorer: -1 };
@@ -29,9 +29,9 @@ function kickoff(s: MatchState, team: TeamId) {
     for (const p of s.players.filter(q => q.team === t)) {
       const has = t === team;
       if (p.role === 'keeper') { p.x = -d * (PITCH.hw - .9); p.z = 0; }
-      else if (i++ === 0) { p.x = has ? -d * .5 : -d * 4.4; p.z = has ? 0 : -1.4; if (has) s.ball.owner = p.id; }
-      else { p.x = has ? -d * 2.6 : -d * 7; p.z = has ? 3.6 : 2.4; }
-      Object.assign(p, { vx: 0, vz: 0, face: Math.atan2(d, 0), st: 'move', t: 0, charge: 0, holdKind: null, pending: null, iframe: 0, boost: 0, touchCd: 0, react: -1, beton: 0, rush: 0, go: 0, receive: 0 });
+      else if (i++ === 0) { p.x = has ? -d * .5 : -d * 5.5; p.z = has ? 0 : -1.8; if (has) s.ball.owner = p.id; }
+      else { p.x = has ? -d * 3.4 : -d * 9.5; p.z = has ? 4.8 : 3; }
+      Object.assign(p, { vx: 0, vz: 0, face: Math.atan2(d, 0), st: 'move', t: 0, charge: 0, holdKind: null, pending: null, iframe: 0, boost: 0, touchCd: 0, react: -1, beton: 0, guard: 0, rush: 0, go: 0, receive: 0 });
       p.stamina = Math.min(100, p.stamina + 30); p.ai.plan = null; p.ai.next = 0;
     }
     if (s.cfg.ctrl[t]) s.ctrl[t] = s.players.find(q => q.team === t && q.role === 'field')!.id;
@@ -46,9 +46,12 @@ export function contextOf(s: MatchState, team: TeamId): 'attack' | 'defend' | 'k
   const b = s.ball, me = s.players[s.ctrl[team]]; if (!me) return 'defend';
   if (me.st === 'hold' || (me.role === 'keeper' && b.owner === me.id)) return 'keeper';
   if (threat(s, team)) return 'save';
-  if (b.owner >= 0 ? s.players[b.owner].team === team : b.pass?.team === team || b.lastTeam === team && !b.shot) return 'attack';
+  if (b.owner >= 0 ? s.players[b.owner].team === team : b.pass?.team === team || b.shot?.team === team) return 'attack';
   return 'defend';
 }
+/** Arti tombol Blok saat ini: tangkisan kiper, menghalau bola liar, atau memasang badan. */
+export function blockMode(s: MatchState, team: TeamId): 'save' | 'clear' | 'block' { if (threat(s, team)) return 'save'; const p = s.players[s.ctrl[team]]; return p && canClear(s, p) ? 'clear' : 'block'; }
+const canClear = (s: MatchState, p: Player) => { const b = s.ball; return b.owner < 0 && !b.shot && b.y < 1.7 && !(b.pass && (b.pass.team === p.team || b.pass.ghost > 0)) && Math.hypot(b.x - p.x, b.z - p.z) < 1.7; };
 /** Tembakan lawan yang mengancam gawang, termasuk saat ancang-ancang jurus. */
 export function threat(s: MatchState, team: TeamId): boolean {
   const b = s.ball; if (s.phase !== 'play') return false;
@@ -70,8 +73,8 @@ function shotFrom(s: MatchState, p: Player, a: Extract<Action, { t: 'shoot' }>, 
   if (a.mode === 'chip') speed = clamp(gd * 1.25, 8, 14);
   if (J) { speed = J.speed; ty = jid === 'pisang' ? .9 : .75; curve = J.curve ? (tz >= 0 ? -1 : 1) * dir * J.curve : 0; }
   const press = Math.min(...s.players.filter(q => q.team !== p.team && q.role === 'field').map(q => Math.hypot(q.x - p.x, q.z - p.z)));
-  let err = (1.25 - S.shoot / 100) * .8 + (press < 1.2 ? .35 : 0) + Math.max(0, gd - 8) * .07 + (p.tired ? .3 : 0) + (power > .97 && !J ? .45 : 0);
-  if (a.mode === 'finesse') err *= .7; if (J) err *= jid === 'roket' ? .8 : .45;
+  let err = (1.35 - S.shoot / 100) * 1.0 + (press < 1.2 ? .35 : 0) + Math.max(0, gd - 7) * .08 + (p.tired ? .3 : 0) + (power > .97 && !J ? .45 : 0);
+  if (a.mode === 'finesse') err *= .7; if (J) err *= jid === 'roket' ? .95 : .5;
   if (s.ctrl[p.team] !== p.id) err *= 1.5 - levelOf(s, p.team).aim * .6;
   tz += (rnd(s) + rnd(s) - 1) * err * 1.35; ty = Math.max(BALL_R, ty + (rnd(s) + rnd(s) - 1) * err * .8);
   return { kind: 'shot', mode: a.mode, jurus: jid, tx: gx, ty, tz, speed, curve, target: -1 };
@@ -127,6 +130,12 @@ function act(s: MatchState, p: Player, a: Action, c: Command, ev: GameEvent[]) {
   if (a.t === 'switch') { if (s.ctrl[p.team] === p.id && !has) switchCtrl(s, p.team, ev); return; }
   if (a.t === 'rush') { const k = s.players.find(q => q.team === p.team && q.role === 'keeper')!; if (!has && k.st === 'move') k.rush = 1.8; return; }
   if (a.t === 'save') { keeperJurus(s, p.team, ev); return; }
+  if (a.t === 'block') { // satu tombol, tiga arti; kiper dan pemain yang dikendalikan boleh bereaksi bersamaan
+    const danger = threat(s, p.team); if (danger) { const k = s.players.find(q => q.team === p.team && q.role === 'keeper')!; keeperJurus(s, p.team, ev); if (k.beton <= 0 && k.guard <= 0) { k.guard = 1.25; ev.push({ e: 'guard', by: k.id }); } }
+    if (has || p.role === 'keeper' || p.st !== 'move') return; if (canClear(s, p)) { clearBall(s, p, c, ev); return; } if (danger && Math.hypot(b.x - p.x, b.z - p.z) > 6) return;
+    let vx = b.shot ? b.vx : -dirOf(p.team) * PITCH.hw - b.x, vz = b.shot ? b.vz : -b.z; const L = Math.hypot(vx, vz) || 1; vx /= L; vz /= L; const q = clamp((p.x - b.x) * vx + (p.z - b.z) * vz, .7, 6), ex = b.x + vx * q - p.x, ez = b.z + vz * q - p.z, e = Math.hypot(ex, ez), v = Math.min(5.5, e / .16);
+    setSt(p, 'block', .55); p.vx = e > .02 ? ex / e * v : 0; p.vz = e > .02 ? ez / e * v : 0; p.face = Math.atan2(b.x - p.x, b.z - p.z); return;
+  }
   if (p.st !== 'move' && p.st !== 'hold') return;
   switch (a.t) {
     case 'shoot':
@@ -156,6 +165,11 @@ function act(s: MatchState, p: Player, a: Action, c: Command, ev: GameEvent[]) {
     }
   }
 }
+/** Halau: buang bola liar jauh ke depan, menjauhi gawang sendiri. */
+function clearBall(s: MatchState, p: Player, c: Command, ev: GameEvent[]) {
+  const b = s.ball, dir = dirOf(p.team), stick = Math.hypot(c.mx, c.mz) > .3 && c.mx * dir > -.2; const tx = clamp(p.x + dir * 13, 3 - PITCH.hw, PITCH.hw - 3), tz = clamp(stick ? p.z + c.mz * 8 : p.z + (Math.sign(p.z) || 1) * 3, 1 - PITCH.hd, PITCH.hd - 1);
+  b.y = Math.max(b.y, .2); launch(b, tx, .4, tz, clamp(Math.hypot(tx - b.x, tz - b.z) / .95, 9, 15), 0); b.last = p.id; b.lastTeam = p.team; b.pass = b.shot = null; p.touchCd = .5; p.face = Math.atan2(tx - p.x, tz - p.z); setSt(p, 'kick', .25); energy(s, p.team, 3); ev.push({ e: 'kick', by: p.id, power: .7, kind: 'lob' }, { e: 'clear', by: p.id });
+}
 export function switchCtrl(s: MatchState, team: TeamId, ev: GameEvent[]) {
   const cur = s.ctrl[team], list = s.players.filter(q => q.team === team && q.role === 'field' && q.id !== cur); if (!list.length) return;
   list.sort((a, b) => Math.hypot(a.x - s.ball.x, a.z - s.ball.z) - Math.hypot(b.x - s.ball.x, b.z - s.ball.z)); s.ctrl[team] = list[0].id; ev.push({ e: 'switch', to: list[0].id });
@@ -176,13 +190,13 @@ function keeperJurus(s: MatchState, team: TeamId, ev: GameEvent[]) {
 // ------------------------------------------------------------------ movement
 function movePlayer(s: MatchState, p: Player, c: Command) {
   const S = st(p), dt = TICK, has = s.ball.owner === p.id; p.t += dt;
-  p.iframe = Math.max(0, p.iframe - dt); p.boost = Math.max(0, p.boost - dt); p.touchCd = Math.max(0, p.touchCd - dt); p.receive = Math.max(0, p.receive - dt); p.rush = Math.max(0, p.rush - dt); p.go = Math.max(0, p.go - dt); if (p.beton > 0) p.beton = Math.max(0, p.beton - dt);
+  p.iframe = Math.max(0, p.iframe - dt); p.boost = Math.max(0, p.boost - dt); p.touchCd = Math.max(0, p.touchCd - dt); p.receive = Math.max(0, p.receive - dt); p.rush = Math.max(0, p.rush - dt); p.guard = Math.max(0, p.guard - dt); p.go = Math.max(0, p.go - dt); if (p.beton > 0) p.beton = Math.max(0, p.beton - dt);
   let mx = c.mx, mz = c.mz; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; }
   const mag = Math.min(1, m); let v = 0, acc = 26;
   switch (p.st) {
     case 'move': {
       const spr = c.sprint && !p.tired && mag > .3 && !p.charge;
-      v = spr ? 5.75 + S.speed * .019 : 3.7 + S.speed * .011; if (has) v *= .84 + S.dribble * .0012; if (p.charge > 0) v *= .62; if (p.boost > 0) v *= 1.17; if (p.tired) v *= .86;
+      v = spr ? 6.2 + S.speed * .013 : 3.7 + S.speed * .011; if (has) v *= .82 + S.dribble * .0010; if (p.charge > 0) v *= .62; if (p.boost > 0) v *= 1.17; if (p.tired) v *= .86;
       acc = spr ? 18 + S.dribble * .12 : 20 + S.dribble * .14; // ngebut punya momentum: belok melengkung, tidak patah
       p.stamina = clamp(p.stamina + (spr ? -(19 - S.stamina * .1) : 7 + S.stamina * .05) * dt, 0, 100);
       if (p.stamina <= 1) p.tired = true; if (p.stamina > 28) p.tired = false; break;
@@ -196,11 +210,12 @@ function movePlayer(s: MatchState, p: Player, c: Command) {
     case 'skill': v = -1; break;
     case 'dive': v = -1; break;
     case 'wall': v = 1.2; mx = 0; break;
+    case 'block': v = p.t > .16 ? .8 : -1; acc = 40; break;
     default: v = 0;
   }
   if (v >= 0) { const tx = mx * v, tz = mz * v, ex = tx - p.vx, ez = tz - p.vz, e = Math.hypot(ex, ez), k = e > 0 ? Math.min(1, acc * dt / e) : 0; p.vx += ex * k; p.vz += ez * k; }
   p.x += p.vx * dt; p.z += p.vz * dt;
-  if (p.role === 'keeper') { const d = dirOf(p.team), lim = PITCH.hw; const rel = (p.x + d * lim) * d; if (rel > 5.4) p.x = -d * lim + d * 5.4; if (rel < -.2) p.x = -d * (lim + .2); p.z = clamp(p.z, -5, 5); if (p.st === 'hold') { const r2 = (p.x + d * lim) * d; if (r2 > PITCH.boxD - .4) p.x = -d * lim + d * (PITCH.boxD - .4); p.z = clamp(p.z, -PITCH.boxHalf + .4, PITCH.boxHalf - .4); } }
+  if (p.role === 'keeper') { const d = dirOf(p.team), lim = PITCH.hw; const rel = (p.x + d * lim) * d; if (rel > 6.6) p.x = -d * lim + d * 6.6; if (rel < -.2) p.x = -d * (lim + .2); p.z = clamp(p.z, -5.8, 5.8); if (p.st === 'hold') { const r2 = (p.x + d * lim) * d; if (r2 > PITCH.boxD - .4) p.x = -d * lim + d * (PITCH.boxD - .4); p.z = clamp(p.z, -PITCH.boxHalf + .4, PITCH.boxHalf - .4); } }
   p.x = clamp(p.x, -PITCH.hw - .9, PITCH.hw + .9); p.z = clamp(p.z, -PITCH.hd - .4, PITCH.hd + .4);
   // hadap
   if (p.st === 'move' || p.st === 'hold' || p.st === 'windup') {
@@ -254,7 +269,7 @@ function possession(s: MatchState, ev: GameEvent[]) {
     if (b.pass && b.pass.ghost > 0 && p.team !== b.pass.team) continue;
     const d = Math.hypot(b.x - p.x, b.z - p.z);
     if (b.shot) { // blok badan
-      if (d < .5 && b.y < 1.5 && !(p.team === b.shot.team && p.id === b.shot.by)) {
+      if (d < (p.st === 'block' ? 1 : .5) && b.y < (p.st === 'block' ? 1.9 : 1.5) && !(p.team === b.shot.team && p.id === b.shot.by)) {
         const j = b.shot.jurus; p.touchCd = .5; ev.push({ e: 'block', by: p.id, jurus: !!j });
         if (j && b.shot.force > .3) { b.vx *= .72; b.vz *= .72; b.shot.force -= .4; b.shot.t0 *= 1.3; setSt(p, 'fall', .9); p.vx = b.vx * .25; p.vz = b.vz * .25; }
         else { b.vx *= -.25 + rnd(s) * .2; b.vz = b.vz * .3 + (rnd(s) - .5) * 6; b.vy = 2 + rnd(s) * 2; b.aT = 0; b.shot = null; b.last = p.id; b.lastTeam = p.team; energy(s, p.team, 5); }
@@ -262,7 +277,8 @@ function possession(s: MatchState, ev: GameEvent[]) {
       }
       continue;
     }
-    const reach = b.pass?.to === p.id ? .95 : p.role === 'keeper' ? .9 : .62 + (v < 9 ? .12 : 0), hy = p.role === 'keeper' ? 2 : 1.15;
+    if (p.st === 'block' && !b.pass && d < 1.05 && b.y < 1.7) { clearBall(s, p, NONE, ev); return; }
+    const reach = b.pass?.to === p.id ? .95 : p.st === 'block' ? 1 : p.role === 'keeper' ? .9 : .62 + (v < 9 ? .12 : 0), hy = p.role === 'keeper' ? 2 : 1.15;
     if (d < reach && b.y < hy && d < bd) { bd = d; best = p; }
   }
   if (best) take(s, best, ev);
@@ -274,11 +290,12 @@ function keepers(s: MatchState, ev: GameEvent[]) {
     if (!sh || sh.team === k.team || b.owner >= 0) { continue; }
     const j = k.beton > 0 ? CHARS[k.char].jurus.save! : null, S = st(k);
     if (k.react < 0) k.react = .222 - S.save * .0008 + rnd(s) * .1 + (sh.jurus === 'roket' ? .02 : 0);
+    if (k.guard > .7) k.react = Math.min(k.react, .1);
     const cr = crossing(b, k.x + dir * .15, !(b.aT > 0 && sh.age < sh.t0 * (sh.jurus === 'pisang' ? .55 : .3)) || !!j);
     if (cr && k.st === 'move' && sh.age > k.react && cr.t < (j ? .5 : .62)) {
       const dz = cr.z - k.z; const goalBound = Math.abs((crossing(b, -dir * PITCH.hw) ?? cr).z) < PITCH.goalHalf + .5;
       if (goalBound && (Math.abs(dz) > .45 || cr.y > 1.2)) {
-        setSt(k, 'dive', .5); k.diveDir = Math.sign(dz) || 1; k.diveZ = cr.z; k.diveY = clamp(cr.y, .2, 2.1); const mv = (j ? 8.5 : 4.6 + S.save * .0105); const need = Math.max(0, Math.abs(dz) - .62); k.vz = k.diveDir * Math.min(mv, need / Math.max(.07, cr.t)); k.vx = 0; k.face = Math.atan2(dir, 0); ev.push({ e: 'dive', by: k.id });
+        setSt(k, 'dive', .5); k.diveDir = Math.sign(dz) || 1; k.diveZ = cr.z; k.diveY = clamp(cr.y, .2, 2.1); const mv = (j ? 8.5 : 5.2 + S.save * .0105); const need = Math.max(0, Math.abs(dz) - .62); k.vz = k.diveDir * Math.min(mv, need / Math.max(.07, cr.t)); k.vx = 0; k.face = Math.atan2(dir, 0); ev.push({ e: 'dive', by: k.id });
       }
     }
     // kontak: tangan (saat terkam) atau badan
@@ -287,7 +304,7 @@ function keepers(s: MatchState, ev: GameEvent[]) {
     const near = Math.min(segDist(px, pz, b.x, b.z, k.x, k.z) - (wall ? 1.0 : .08), segDist(px, pz, b.x, b.z, k.x, hz) - (j ? .16 : 0)); const vy = Math.abs(b.y - hy);
     if (near > .36 || (vy > (wall ? 1.3 : k.st === 'dive' ? .62 : 1.05)) || k.touchCd > 0 || k.st === 'fall') continue;
     k.touchCd = .6; const f = sh.force, speed = Math.hypot(b.vx, b.vz);
-    let pSave = .787 + S.save * .0016 - Math.max(0, speed - 15) * .016; if (f > 0) pSave = .67 - f * .42 + S.save * .001; if (j) pSave = (f > 0 ? .86 : .99);
+    let pSave = .85 + S.save * .0016 - Math.max(0, speed - 15) * .016; if (f > 0) pSave = .73 - f * .42 + S.save * .001; if (j) pSave = (f > 0 ? .86 : .99); else if (k.guard > .7) pSave = Math.min(.96, pSave + .14);
     if (rnd(s) > pSave) { // tembus
       ev.push({ e: 'burst', by: k.id }); b.vx *= .8; b.vz = b.vz * .8; b.aT = 0; if (k.st !== 'dive') setSt(k, 'fall', .9); k.vx = -dir * 3; continue;
     }
@@ -322,14 +339,17 @@ export function step(s: MatchState, cmds: Partial<Record<TeamId, Command>>): Gam
   if (s.phase === 'end') return ev;
   if (s.phase === 'kickoff') { if (s.tick === 1 || s.phaseT <= TICK * 1.5) ev.push({ e: 'kickoff' }); for (const p of s.players) movePlayer(s, p, NONE); possession(s, ev); if (s.phaseT > 1.5) { s.phase = 'play'; s.phaseT = 0; ev.push({ e: 'whistle' }); } return ev; }
   const live = s.phase === 'play';
-  if (live) { s.clock -= TICK; energy(s, 0, 2.2 * TICK); energy(s, 1, 2.2 * TICK); }
+  if (live) { s.clock -= TICK; energy(s, 0, 1.5 * TICK); energy(s, 1, 1.5 * TICK); }
   const all: Command[] = s.players.map(p => {
     if (!live) return NONE; const h = cmds[p.team];
     if (h && s.ctrl[p.team] === p.id) {
       const c = { ...h };
       if (Math.hypot(c.mx, c.mz) < .15 && s.ball.owner < 0 && p.receive > 0) { const m = meet(s, p), d = Math.hypot(m.x - p.x, m.z - p.z) || 1; if (d > .15) { c.mx = (m.x - p.x) / d; c.mz = (m.z - p.z) / d; c.sprint = d > 1.5; } }
       const o = s.ball.owner >= 0 ? s.players[s.ball.owner] : null;
-      if (c.press && o && o.team !== p.team && o.st !== 'hold') { const m = mark(p, o); if (m.d < 4.5) { const k = Math.hypot(c.mx, c.mz) > .15 ? .6 : 1; c.mx = lerp(c.mx, m.x, k); c.mz = lerp(c.mz, m.z, k); c.sprint = m.d > .9; } }
+      if (c.press && o && o.team !== p.team && o.st !== 'hold') { // tahan Rebut: kejar pembawa bola, tekel berdiri begitu terjangkau
+        const near = Math.hypot(s.ball.x - p.x, s.ball.z - p.z), dx = o.x + o.vx * .2 - p.x, dz = o.z + o.vz * .2 - p.z, d = Math.hypot(dx, dz) || 1, m = mark(p, o), k = near < 2 ? 0 : clamp((near - 2) / 3, 0, .8); c.mx = lerp(dx / d, m.x, k); c.mz = lerp(dz / d, m.z, k); c.sprint = near > .9;
+        if (!c.act && near < 1.25 && p.st === 'move' && o.iframe <= 0 && s.tick / 60 >= p.ai.next) { p.ai.next = s.tick / 60 + .75; c.act = { t: 'tackle' }; }
+      } else if (c.press && s.ball.owner < 0 && !s.ball.shot) { const m = meet(s, p), dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz) || 1; c.mx = dx / d; c.mz = dz / d; c.sprint = d > .8; }
       return c;
     }
     if (h) { // perintah untuk rekan yang tidak dikendalikan

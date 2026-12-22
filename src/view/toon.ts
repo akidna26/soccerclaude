@@ -47,20 +47,3 @@ export function toonMaterial(o: { map?: THREE.Texture; seed?: number; ghost?: st
         gl_FragColor=vec4(o,a*uAlpha); }`,
   });
 }
-export function outlineMaterial() {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide, uniforms: { uW: { value: 1 } },
-    vertexShader: `
-      #include <common>
-      #include <skinning_pars_vertex>
-      attribute vec3 color; varying vec3 vC; uniform float uW;
-      void main(){ vC=color;
-        #include <beginnormal_vertex>
-        #include <skinbase_vertex>
-        #include <skinnormal_vertex>
-        #include <begin_vertex>
-        #include <skinning_vertex>
-        vec4 w=modelMatrix*vec4(transformed,1.); vec3 n=normalize(mat3(modelMatrix)*objectNormal); float d=distance(cameraPosition,w.xyz); w.xyz+=n*clamp(d*.00062*projectionMatrix[1][1]*.36,.0016,.0095)*uW; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vC; void main(){ gl_FragColor=vec4(vC*vec3(.26,.17,.17)+vec3(.05,.025,.03),1.); }`,
-  });
-}
