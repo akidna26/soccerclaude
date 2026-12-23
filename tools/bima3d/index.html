@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Bima 3D</title>
+<meta name="claude:search" content="Penampil model 3D Bima, tokoh sepak bola kampung bergaya anime dengan garis tepi tinta. Model bisa diputar dan diperbesar dengan jari, dilihat dari depan, samping, belakang, atau dekat wajah, dan dibandingkan dengan gambar 2D acuannya.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100dvh;overflow:hidden;background:#e9dcc0;color:#2a1410;font:16px/1.4 "Trebuchet MS",system-ui,sans-serif}
+canvas{position:fixed;inset:0;touch-action:none;cursor:grab}
+h1{position:fixed;left:18px;top:14px;margin:0;font-size:32px;line-height:1.05;pointer-events:none}
+#t{position:fixed;left:18px;top:50px;margin:0;font-size:14px;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}
+button{min-height:44px;padding:0 15px;border:2px solid #2a1410;border-radius:12px;background:#fff6e4;color:#2a1410;font:700 15px/1 inherit;font-family:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#c93a22;color:#fff}button:focus-visible{outline:3px solid #23466a;outline-offset:2px}
+#a{position:fixed;right:12px;top:12px;width:min(24vw,230px);max-height:48dvh;object-fit:contain;border:2px solid #2a1410;border-radius:12px;background:#ebebeb}
+#a[hidden]{display:none}</style></head><body><h1>Bima 3D</h1><p id="t">Geser untuk memutar</p>
+<img id="a" src="acuan.jpg" alt="Gambar 2D Bima sebagai acuan"><nav id="n"></nav>
+<script type="module">
+import{T,scene,bima}from'./lihat.js';
+const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(r.domElement);
+const cam=new T.PerspectiveCamera(16,1,.1,60),el=r.domElement,q={yaw:-.5,tilt:.06,zoom:1,face:0},g={...q};let spin=!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0;
+const n=document.getElementById('n'),B=(t,f,p)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{f(b);upd()};n.append(b);return b};
+const go=(y,f=0)=>()=>{spin=false;g.yaw=q.yaw+((y-q.yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;g.face=f;g.zoom=1;g.tilt=.05};
+B('Depan',go(0));B('Samping',go(-Math.PI/2));B('Belakang',go(Math.PI));B('Wajah',go(-.45,1));const bs=B('Putar',()=>spin=!spin),im=document.getElementById('a'),ba=B('Acuan 2D',()=>im.hidden=!im.hidden);
+function upd(){bs.setAttribute('aria-pressed',spin);ba.setAttribute('aria-pressed',!im.hidden)}upd();
+const P=new Map();el.onpointerdown=e=>{P.set(e.pointerId,[e.clientX,e.clientY]);el.setPointerCapture(e.pointerId);spin=false;upd()};
+const dist=()=>{const[a,b]=[...P.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+el.onpointermove=e=>{const o=P.get(e.pointerId);if(!o)return;if(P.size==1){g.yaw+=(e.clientX-o[0])*.01;g.tilt=Math.max(-.25,Math.min(.9,g.tilt+(e.clientY-o[1])*.005));P.set(e.pointerId,[e.clientX,e.clientY])}else{const d=dist();P.set(e.pointerId,[e.clientX,e.clientY]);g.zoom=Math.max(.6,Math.min(3,g.zoom*dist()/d))}};
+el.onpointerup=el.onpointercancel=e=>P.delete(e.pointerId);el.onwheel=e=>{e.preventDefault();g.zoom=Math.max(.6,Math.min(3,g.zoom*Math.exp(-e.deltaY*.001)))};el.addEventListener('wheel',()=>{},{passive:false});
+const size=()=>{r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+r.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1e3);last=t;if(spin)g.yaw+=dt*.6;const k=1-Math.exp(-dt*9);for(const i in q)q[i]+=(g[i]-q[i])*k;
+ const H=(1.95+(.62-1.95)*q.face)/q.zoom,W=(.95+(.48-.95)*q.face)/q.zoom,y=.68+(1.27-.68)*q.face,d=Math.max(H,W/cam.aspect)/2/Math.tan(8*Math.PI/180);
+ bima.rotation.y=q.yaw;cam.position.set(0,y+Math.sin(q.tilt)*d,Math.cos(q.tilt)*d);cam.lookAt(0,y,0);r.render(scene,cam)});window.ok=1;
+</script></body></html>
