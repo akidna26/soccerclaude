@@ -10,7 +10,7 @@ const S = (speed: number, dribble: number, shoot: number, pass: number, defend: 
 
 /** Angka roster mengikuti GDD §13.2 (hipotesis balancing). `save` dipisah dari `defend`. */
 export const CHARS: Record<CharId, CharDef> = {
-  bima: { id: 'bima', name: 'Bima', archetype: 'Power Striker', weak: 'Lambat berbelok', role: 'field', stats: S(65, 55, 95, 70, 40, 30, 75), jurus: { shoot: 'halilintar' }, signature: 'halilintar' },
+  bima: { id: 'bima', name: 'Ahmad', archetype: 'Power Striker', weak: 'Lambat berbelok', role: 'field', stats: S(65, 55, 95, 70, 40, 30, 75), jurus: { shoot: 'halilintar' }, signature: 'halilintar' },
   ucup: { id: 'ucup', name: 'Ucup', archetype: 'Speed Dribbler', weak: 'Kalah adu badan', role: 'field', stats: S(95, 90, 55, 65, 35, 30, 65), jurus: { skill: 'bayangan', shoot: 'roket' }, signature: 'bayangan' },
   adit: { id: 'adit', name: 'Adit', archetype: 'Playmaker', weak: 'Lemah bertahan', role: 'field', stats: S(70, 80, 65, 95, 45, 30, 75), jurus: { through: 'siluman', shoot: 'pisang' }, signature: 'siluman' },
   rara: { id: 'rara', name: 'Rara', archetype: 'Technical Forward', weak: 'Cepat capek', role: 'field', stats: S(85, 90, 75, 80, 40, 30, 60), jurus: { shoot: 'pisang' }, signature: 'pisang' },

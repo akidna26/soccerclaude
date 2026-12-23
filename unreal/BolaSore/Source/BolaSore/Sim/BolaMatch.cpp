@@ -4,7 +4,7 @@ namespace BolaSim
 {
 using J = EJurus;
 static const FCharDef kChars[] = {
-	{ "Bima", ERole::Field, { 65, 55, 95, 70, 40, 30, 75 }, { J::Halilintar, J::None, J::None, J::None } },
+	{ "Ahmad", ERole::Field, { 65, 55, 95, 70, 40, 30, 75 }, { J::Halilintar, J::None, J::None, J::None } },
 	{ "Ucup", ERole::Field, { 95, 90, 55, 65, 35, 30, 65 }, { J::Roket, J::None, J::Bayangan, J::None } },
 	{ "Adit", ERole::Field, { 70, 80, 65, 95, 45, 30, 75 }, { J::Pisang, J::Siluman, J::None, J::None } },
 	{ "Rara", ERole::Field, { 85, 90, 75, 80, 40, 30, 60 }, { J::Pisang, J::None, J::None, J::None } },

@@ -40,7 +40,7 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 
 | Jurus | Pemilik | Cara |
 |---|---|---|
-| Tendangan Halilintar | Bima | Tahan Tembak sampai emas |
+| Tendangan Halilintar | Ahmad | Tahan Tembak sampai emas |
 | Tendangan Pisang | Rara, Adit | Tahan Tembak sampai emas |
 | Roket Gang | Ucup | Tahan Tembak sampai emas |
 | Umpan Siluman | Adit | Tahan Terobos sampai emas |
