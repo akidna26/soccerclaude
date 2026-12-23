@@ -71,7 +71,7 @@ Jurus tidak punya tombol khusus: tahan Tembak atau Terobosan sampai bar emas, la
 - Suara karakter memakai text-to-speech bawaan perangkat, dan diam bila tidak ada suara bahasa Indonesia. Musik dan efek adalah sintesis sementara.
 - Beban grafis: sekitar 160 ribu segitiga per gambar pada kualitas penuh, termasuk bayangan. Resolusi turun otomatis bila gerak tersendat, tetapi HP lama mungkin tetap berat.
 - Latar kampung adalah lukisan yang ditempel pada bentuk 3D sederhana, jadi bisa terlihat datar dari sudut kamera rendah.
-- Ahmad memakai 20 pose dari pemilik gim (`assets-src/ahmad-v2`, dipasang oleh `tools/bake_ahmad.py`), termasuk lari dari belakang. Pose jatuh, oleng, rebut, blok, dan jalan pelan belum ada gambarnya, jadi meminjam pose terdekat.
+- Ahmad memakai 20 pose dari pemilik gim (`assets-src/ahmad-v2`, dipasang oleh `tools/bake_ahmad.py`, yang juga menyamakan tinggi, garis tinta, dan cahaya sorenya dengan pemain lain), termasuk lari dari belakang. Pose jatuh, oleng, rebut, blok, dan jalan pelan belum ada gambarnya, jadi meminjam pose terdekat.
 - Lima pemain lain masih memakai gambar lama yang hanya tampak samping, dan gayanya berbeda dari Ahmad.
 - Di HP gim selalu mendatar. Bila layar terkunci tegak, tampilan diputar 90°.
 

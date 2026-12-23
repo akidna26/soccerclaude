@@ -72,7 +72,7 @@ export class Boneka {
     }
   }
 }
-export const BONEKA_VERT = `attribute float aS; uniform vec3 uXf; uniform float uFlip,uPush; varying vec2 vU; varying float vY,vS;
-void main(){ vU=uv; vS=aS; vY=position.y/1.5; vec2 p=vec2(position.x*uFlip*uXf.y,position.y*uXf.z);
+export const BONEKA_VERT = `attribute float aS; uniform vec3 uXf; uniform float uFlip,uPush; varying vec2 vU,vU2; varying vec4 vL; varying float vY,vS;
+void main(){ vU=vU2=uv; vL=vec4(.5); vS=aS; vY=position.y/1.5; vec2 p=vec2(position.x*uFlip*uXf.y,position.y*uXf.z);
  vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
  vec3 w=(modelMatrix*vec4(0.,0.,0.,1.)).xyz+R*p.x+U*p.y; w+=normalize(cameraPosition-w)*(uPush+position.z*.012); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;

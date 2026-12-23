@@ -3,7 +3,7 @@ Gambarnya tidak digambar ulang: hanya latar putihnya yang dibuang. Jalankan SESU
 import cv2, glob, json, os, sys
 import numpy as np
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = R + '/assets-src/ahmad-v2/'; OUT = R + '/src/assets/sprite/'
-PXM = 415.0   # piksel gambar per meter
+PXM = 368.0   # piksel gambar per meter: tinggi badan setara Rara dan Jabrik (lihat tools/jajar.cjs)
 TANAH = 603   # garis pijak yang sama di semua gambar
 # nomor gambar -> (nama bingkai, x pusat badan, garis pijak)
 F = {i: (f'l{i - 1}', 312, TANAH) for i in range(1, 9)} | {i: (f'b{i - 9}', 330, TANAH - 3) for i in range(9, 13)} | {
@@ -49,6 +49,11 @@ def main():
             if '-v' in sys.argv: print(i, s, e, 'buang' if buang else 'simpan')
             if buang: luar |= lab == j
         G[i] = alfa(f, bg, luar)
+    potret(G); G = {i: sore(g) for i, g in G.items()}
+    # kepala dijaga di garis yang sama sepanjang putaran lari supaya badan tidak bergetar
+    for grup in (range(1, 9), range(9, 13)):
+        k = {i: kepala_x(G[i]) for i in grup}; m = np.mean(list(k.values()))
+        for i in grup: F[i] = (F[i][0], F[i][1] + k[i] - m, F[i][2])
     # atlas: rak sederhana
     P = 3; W = 2048; x = y = h = 0; at = {}; K = {}
     for i in sorted(G, key=lambda i: -int(np.ptp(np.nonzero(G[i][..., 3] > 8)[0]))):
@@ -62,12 +67,27 @@ def main():
     cv2.imwrite(OUT + 'bima.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 88])
     M = json.load(open(OUT + 'sprite.json')); M['bima'] = {'w': W, 'h': int(H), 'f': K}; T = json.dumps(M, separators=(',', ':')); open(OUT + 'sprite.json', 'w').write(T)
     if '-v' in sys.argv: print(W, H, os.path.getsize(OUT + 'bima.webp'))
-    potret(G)
 
 def latar(d, s, e):
     """Sela rambut dan sela antara lengan/kaki dan badan = latar. Strip, kerah, mata, dan gigi yang putih = bukan."""
     top = np.nonzero(d > 60)[0].min(); cx, cy = s[0] + s[2] / 2, s[1] + s[3] / 2
     return daerah_rambut(d, cx, cy) and s[4] >= 6 or cy > top + 195 and s[4] >= 40 and e < 4
+
+# Warna gambar asli -> warna di bawah cahaya sore, dicocokkan dengan teman-temannya (RGB).
+SORE = [((228, 163, 108), (208, 132, 68)), ((170, 105, 62), (150, 82, 40)), ((178, 66, 50), (204, 50, 30)), ((110, 40, 32), (126, 28, 22)), ((78, 84, 104), (46, 60, 96)), ((48, 52, 66), (26, 32, 58)), ((45, 40, 40), (32, 22, 22)), ((240, 232, 225), (246, 230, 200)), ((225, 175, 95), (236, 172, 66))]
+def sore(g):
+    """Cahaya sore yang sama dengan pemain lain: warna lebih pekat, tinta tepi tegas, dan rim kuning dari matahari di belakang-atas."""
+    X = np.array([[*a, 255] for a, _ in SORE], float) / 255; Y = np.array([b for _, b in SORE], float); M = np.linalg.lstsq(X, Y, rcond=None)[0]
+    c = g[..., 2::-1].astype(np.float32); al = g[..., 3].astype(np.float32) / 255; h, w = al.shape; c = (np.dstack([c, np.full((h, w), 255.)]) / 255 @ M).clip(0, 255)
+    P = np.pad(al, 20); d = cv2.distanceTransform((P > .5).astype(np.uint8), cv2.DIST_L2, 5); b = cv2.GaussianBlur(P, (0, 0), 5); gx = cv2.Sobel(b, cv2.CV_32F, 1, 0); gy = cv2.Sobel(b, cv2.CV_32F, 0, 1); n = np.maximum(np.hypot(gx, gy), 1e-5)
+    kena = np.clip((gx / n * .86 + gy / n * .51 - .25) / .6, 0, 1); tebal = cv2.dilate(d, np.ones((9, 9), np.uint8)); q = lambda a: a[20:-20, 20:-20]
+    d, kena, tebal = q(d), q(kena), q(tebal); badan = np.clip((tebal - 4) / 4, 0, 1)   # helai rambut tipis tidak ditebalkan
+    rim = kena * np.clip((d - 1.8) / 1.2, 0, 1) * np.clip((8.5 - d) / 3.5, 0, 1) * badan; tinta = np.clip((3.4 - d) / 1.4, 0, 1) * badan
+    c = c + (np.array([255, 206, 84]) - c) * (rim * .78)[..., None]; c = c + (np.array([34, 16, 14]) - c) * (tinta * .85)[..., None]
+    o = g.copy(); o[..., :3] = c[..., ::-1].clip(0, 255).astype(np.uint8); return o
+
+def kepala_x(g):
+    a = g[..., 3] > 128; t = np.nonzero(a.any(1))[0][0]; return float(np.nonzero(a[t:t + 70])[1].mean())
 
 def potret(G):
     """Muka untuk menu dan papan skor, dan potongan besar untuk adegan jurus."""
