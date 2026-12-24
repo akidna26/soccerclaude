@@ -14,8 +14,6 @@ import { loadPeople } from './people';
 import { toonUniforms } from './toon';
 import type { Sound } from './audio';
 
-/** Gambar lari yang lengannya searah; pose 6 dan 8 memutar badan berlawanan sehingga tampak kejang bila disisipkan. */
-const LARI_AHMAD = [0, 1, 2, 3, 4, 1, 6, 3];
 interface Actor { c: Sprite; ph: number; yaw: number; foot: number; flip: number; turn: number; ghosts: ReturnType<Sprite['ghost']>[]; gi: number; gt: number; lx: number; lz: number; svx: number; svz: number; kt: number; kd: number; kb: number; lean: number; pop: number; last: string; g: Gerak; dari: Gerak; mau: Gerak; bl: number; vs: number; bk: boolean; jl: boolean }
 export interface Ui { call(who: string, text: string, color: string): void; cutin(id: CharId, j: JurusId): void; banner(t: string, sub: string, kind: string): void; flash(k: number): void; lines(on: number, x: number, y: number): void; hint(k: string): void }
 const TEAM = ['#ff4a3d', '#4a8dff'];
@@ -86,7 +84,7 @@ export class Stage {
   private actor(s: MatchState, p: Player, x: number, z: number, dt: number, sdt: number) {
     const A = this.actors[p.id], c = A.c, d = Math.hypot(x - A.lx, z - A.lz), v = sdt > 0 && d < 1 ? Math.min(12, d / sdt) : 0; A.lx = x; A.lz = z; if (sdt > 0) A.vs += (v - A.vs) * (1 - Math.exp(-sdt * 14)); const V = A.vs; A.yaw += angDiff(A.yaw, p.face) * (1 - Math.exp(-sdt * 14));
     // irama langkah mengikuti kecepatan, dibatasi supaya kaki tidak bergetar saat ngebut
-    A.ph += sdt * (V < .3 ? 0 : c.gambar ? Math.min(.62 + .12 * V, 1.3) : Math.min(.62 + .34 * V, 1.25 + .105 * V));
+    A.ph += sdt * (V < .3 ? 0 : c.punggung ? Math.min(.62 + .12 * V, 1.3) : Math.min(.62 + .34 * V, 1.25 + .105 * V));
     const t = this.time + p.id * 1.7, u = p.dur > 0 ? Math.min(1, p.t / p.dur) : 0, keeper = p.role === 'keeper', e = this.dir.cam.matrixWorld.elements, rx = e[0], rz = e[2], side = Math.sin(A.yaw) * rx + Math.cos(A.yaw) * rz, close = this.dir.mode === 'windup' || this.dir.mode === 'track';
     // hadap kiri atau kanan mengikuti layar; ada ambang supaya gambar tidak bolak-balik saat lari ke arah kamera
     const want = Math.abs(side) > .24 ? Math.sign(side) : A.flip; if (want !== A.flip) { A.flip = want; A.turn = .16; } A.turn = Math.max(0, A.turn - sdt);
@@ -99,7 +97,7 @@ export class Stage {
     const pose = (k: keyof typeof POSE, d = .1) => { key = k; m.set(POSE[k]); bd = d; };
     const win = s.scorer >= 0 && s.phase === 'goal' ? (s.ball.x > 0 ? 0 : 1) : -1;
     if (A.kt < A.kd) A.kt += sdt;
-    if (s.phase === 'goal' && s.phaseT > .5) { if (p.team === win) { const j = Math.abs(Math.sin(t * 4.6)); key = 'sorak'; campur(m, POSE.sorak1, POSE.sorak2, j); m[12] = j * .40; bd = .2; } else { loco(); key = 'lesu'; bd = .3; m[0] += 14; m[1] += 16; m[2] = m[7] = 6; } }
+    if (s.phase === 'goal' && s.phaseT > .5) { if (p.team === win) { const j = Math.abs(Math.sin(t * 4.6)); key = 'sorak'; if (c.punggung) { f = j > .4 ? 'sorak2' : 'sorak'; y = Math.max(0, j - .4) * .5; } campur(m, POSE.sorak1, POSE.sorak2, j); m[12] = j * .40; bd = .2; } else { loco(); key = 'lesu'; bd = .3; m[0] += 14; m[1] += 16; m[2] = m[7] = 6; } }
     else switch (p.st) {
       case 'windup': if (p.pending?.jurus && close) { f = 'ancang'; rot = -.05 * u - .04 + Math.sin(this.time * 60) * .008; sy = 1 - .04 * Math.sin(u * Math.PI); } else { pose('ancang', .07); if (p.pending?.kind === 'pass') campur(m, POSE.siap, m, .7); } break;
       case 'tackle': pose('rebut', .07); break; case 'slide': f = 'sliding'; break; case 'stumble': pose('oleng', .1); m[13] = 16 * Math.sin(u * Math.PI); m[2] += Math.sin(t * 16) * 14; m[7] -= Math.sin(t * 16) * 14; break; case 'fall': f = 'jatuh'; break;
@@ -112,11 +110,16 @@ export class Stage {
         if (A.kt < A.kd) { const q = A.kt / A.kd, big = A.kd > .5; if (close && s.ball.shot?.jurus) f = q < .4 ? 'tendang' : 'ayun'; else if (q < .92) { key = 'tendang'; const a = Math.min(1, q / .3), b = Math.max(0, (q - .42) / .5), h = 1 - (1 - a) * (1 - a), lo = this.tmp; lo.set(m); campur(m, POSE.kena, POSE.ikut, h * (big ? 1 : .35)); if (!big) campur(m, POSE.siap, m, .75); campur(m, m, lo, b * b * (3 - 2 * b)); bd = .08; } }
     }
     if (p.st !== 'move' && p.st !== 'kick' && p.st !== 'windup') A.kt = A.kd;
-    if (c.gambar) { const q = this.gambar(A, key, f, V, u, t, e[8], e[10]); f = q.f; rot += q.rot; y += q.y; sx *= q.sx; sy *= q.sy; f2 = q.f2; mix = q.mix; }
+    if (c.punggung) { // membelakangi kamera: lari dan berdiri memakai gambar punggung
+      const h = (Math.sin(A.yaw) * e[8] + Math.cos(A.yaw) * e[10]) / Math.max(.01, Math.hypot(e[8], e[10])); if (h < -.5) A.bk = true; else if (h > -.25) A.bk = false;
+      A.jl = V > (A.jl ? .45 : .9); if (!f && A.bk && (key === 'gerak' || key === 'tahan' || key === 'lesu')) {
+        if (A.jl) { const q = (A.ph - Math.floor(A.ph)) * 8, i = Math.floor(q), k = Math.max(0, (q - i - .6) / .4); f = `b${i % 4}`; f2 = `b${(i + 1) % 4}`; mix = k * k * (3 - 2 * k); y += Math.abs(Math.sin((q / 4 - .12) * Math.PI)) * .035; } else { f = 'siapb'; sy *= 1 + Math.sin(t * 2.6) * .007; }
+      }
+    }
     const own = s.ball.owner === p.id && f === 'peluk'; if (own) this.ball.visible = false; if (A.turn > 0) sx *= .3 + .7 * Math.abs(Math.cos((1 - A.turn / .16) * Math.PI));
     c.root.position.set(x, y, z);
     if (f) { // gambar kunci utuh: sedikit gepeng lalu balik saat berganti
-      const grup = /^[lb]\d$/.test(f) ? 'jalan' : f; if (grup !== A.last) A.pop = 1; A.last = grup; A.pop = Math.max(0, A.pop - sdt * 9); const pp = A.pop * A.pop; c.show(f, A.flip, rot * A.flip, sx * (1 + pp * .07), sy * (1 - pp * .06), f2, mix);
+      const grup = /^b\d$/.test(f) ? 'jalan' : f; if (grup !== A.last) A.pop = 1; A.last = grup; A.pop = Math.max(0, A.pop - sdt * 9); const pp = A.pop * A.pop; c.show(f, A.flip, rot * A.flip, sx * (1 + pp * .07), sy * (1 - pp * .06), f2, mix);
     } else {
       // condong ke arah percepatan, dan peralihan antar gerak selalu dilebur
       A.lean += (Math.max(-13, Math.min(13, acc * 3.4)) - A.lean) * (1 - Math.exp(-sdt * 11)); m[13] += A.lean; if (key !== A.last) { if (A.last !== '') { A.dari.set(A.g); A.bl = 0; } A.last = key; A.kb = bd; } A.bl = Math.min(1, A.bl + sdt / A.kb); const k = A.bl * A.bl * (3 - 2 * A.bl); campur(A.g, A.dari, m, k); if (k >= 1) A.g.set(m);
@@ -127,21 +130,6 @@ export class Stage {
     const gold = p.charge >= CHARGE_GOLD && p.holdKind !== 'pass' && this.canGold(s, p), jw = p.st === 'windup' && p.pending?.jurus, J = p.beton > 0 ? JURUS[CHARS[p.char].jurus.save!] : jw ? JURUS[jw] : gold ? { color: '#ffcf3a' } : p.boost > 0 && CHARS[p.char].jurus.skill ? JURUS.bayangan : null; if (J) { c.glow(new THREE.Color().setStyle(J.color, THREE.LinearSRGBColorSpace), .26 + Math.sin(this.time * 24) * .08); if (Math.random() < .6 && sdt > 0) this.fx.spawn({ k: 'streak', x: x + (Math.random() - .5) * .8, y: .1 + Math.random() * .5, z: z + (Math.random() - .5) * .8, vy: 2.4 + Math.random() * 2.5, r: Math.PI / 2, s0: .5 + Math.random() * .5, life: .35, c: J.color, add: .85, a: .9 }); } else c.glow(null);
     if (p.id === s.ctrl[0]) { if (gold && !this.shownGold) { this.snd.gold(); this.fx.ring(x, .05, z, '#ffd23f', 1.3, .35, true); } this.shownGold = gold; }
     if (A.ghosts.length) { A.gt -= sdt; if (p.boost > 0 && v > 2 && A.gt <= 0) { A.gt = .055; A.ghosts[A.gi++ % A.ghosts.length].stamp(); A.ghosts[(A.gi - 1) % A.ghosts.length].alpha.value = .55; } for (const g of A.ghosts) if (g.mesh.visible) { const al = g.alpha; al.value -= sdt * 2.4; if (al.value <= 0) g.mesh.visible = false; } }
-  }
-  /** Pemain yang tiap geraknya sudah digambar utuh: pilih gambar menurut gerak, kecepatan, dan arah terhadap kamera. */
-  private gambar(A: Actor, key: string, f: Pose2D | null, V: number, u: number, t: number, bx: number, bz: number) {
-    const o = { f: 'siap' as Pose2D, f2: undefined as Pose2D | undefined, mix: 0, rot: 0, y: 0, sx: 1, sy: 1 }, hadap = (Math.sin(A.yaw) * bx + Math.cos(A.yaw) * bz) / Math.max(.01, Math.hypot(bx, bz)); if (hadap < -.5) A.bk = true; else if (hadap > -.25) A.bk = false;
-    if (f) { o.f = f; return o; }
-    const jalan = () => { if (A.jl = V > (A.jl ? .45 : .9)) {
-      // urutan dipilih supaya lengan dan badan tidak melompat; tiap gambar ditahan lalu dilebur ke gambar berikutnya
-      const x = (A.ph - Math.floor(A.ph)) * 8, i = Math.floor(x), k = Math.max(0, (x - i - .6) / .4), n = (j: number) => (A.bk ? `b${j % 4}` : `l${LARI_AHMAD[j % 8]}`) as Pose2D; o.f = n(i); o.f2 = n(i + 1); o.mix = k * k * (3 - 2 * k); o.y = Math.abs(Math.sin((x / 4 - .12) * Math.PI)) * .035; } else { o.f = A.bk ? 'siapb' : 'siap'; o.sy = 1 + Math.sin(t * 2.6) * .007; } };
-    switch (key) {
-      case 'ancang': o.f = 'ancang'; break; case 'tahan': if (V > .8) jalan(); else o.f = 'ancang'; break;
-      case 'tendang': if (A.kt < (A.kd > .5 ? .13 : 0)) o.f = 'tendang'; else if (A.kt < (A.kd > .5 ? .34 : .2)) o.f = 'ayun'; else jalan(); break; case 'rebut': o.f = 'ayun'; o.sy = .97; break;
-      case 'oleng': o.f = 'l5'; o.rot = -.32 * Math.sin(u * Math.PI); break; case 'blok': o.sx = 1.05; o.sy = .93; break;
-      case 'sorak': { const j = Math.abs(Math.sin(t * 4.6)); o.f = j > .4 ? 'sorak2' : 'sorak'; o.y = Math.max(0, j - .4) * .5; break; }
-      case 'lesu': jalan(); if (!A.jl) o.f = 'siapb'; o.sy *= .97; break; default: jalan();
-    } return o;
   }
   private canGold(s: MatchState, p: Player) { const j = p.holdKind === 'shoot' ? CHARS[p.char].jurus.shoot : p.holdKind === 'through' ? CHARS[p.char].jurus.through : null; return !!j && s.teams[p.team].energy >= JURUS[j].cost; }
   private markers(s: MatchState) {

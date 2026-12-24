@@ -1,4 +1,5 @@
-"""Memotong satu gambar Ahmad (15-lari-9) menjadi bagian tubuh, lalu menghitung jala, bobot tulang, dan kunci gerak
+"""Memotong satu gambar Ahmad (15-lari-9) menjadi bagian tubuh, lalu menghitung jala dan bobot tulangnya.
+Dipakai bake_ahmad.py untuk gim (fungsi untuk_gim). Dijalankan langsung, berkas ini juga menghitung kunci gerak
 untuk rive/ahmad/scene.rml. Hasil hitungan disisipkan hanya di antara penanda <!-- isi:NAMA --> ... <!-- /isi:NAMA -->."""
 import base64, math, os, re, sys
 import cv2, numpy as np
@@ -6,14 +7,14 @@ from scipy.spatial import Delaunay
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, R + '/tools')
 import bake_ahmad as B
 P = R + '/rive/ahmad/'; OX, OY = 90, 60   # geser gambar di dalam artboard
-rad = math.radians
+rad = math.radians; ASLI = B.daerah_rambut
 
-def sumber():
+def sumber(rim=0):
     a = cv2.imread(R + '/assets-src/ahmad-v2/15-lari-9.webp'); f, bg, d, lab, luar, lub = B.potong(a)
-    asli = B.daerah_rambut; B.daerah_rambut = lambda D, X, Y: asli(D, X, Y) & (X > 308) & np.logical_not((Y > 117) & (X < 348))   # bahu dan lengan setinggi rambut di pose ini
+    asli = ASLI; B.daerah_rambut = lambda D, X, Y: asli(D, X, Y) & (X > 308) & np.logical_not((Y > 117) & (X < 348))   # bahu dan lengan setinggi rambut di pose ini
     for j, s, e in lub:
         if B.latar(d, s, e): luar |= lab == j
-    return B.sore(B.alfa(f, bg, luar), 0)   # tanpa rim: cahaya tepi yang ikut berputar bersama lengan akan salah arah
+    return B.sore(B.alfa(f, bg, luar), rim)   # tanpa rim: cahaya tepi yang ikut berputar bersama lengan akan salah arah
 
 # sendi pada gambar asli
 S = dict(panggul=(348, 322), leher=(372, 168), bahuD=(303, 153), sikuD=(233, 141), tanganD=(181, 160), bahuB=(418, 186), sikuB=(444, 266), tanganB=(497, 314), pinggul=(386, 338), lutut=(461, 402), kaki=(424, 560), jari=(497, 588))
@@ -163,13 +164,35 @@ def animasi(nama, id_, data):
     for k in KOL: jejak(k, dict(rotation=np.unwrap(M[k] - (M[INDUK[k]] if INDUK[k] != 'panggul' else 0))))
     b.append('</LinearAnimation>'); return '\n'.join(b)
 
+def badan_bobot(v):
+    t = halus(np.clip((172 - v[:, 1] + (v[:, 0] - 372) * .25) / 34 + .5, 0, 1)); s = halus(np.clip((330 - v[:, 1]) / 46, 0, 1)); return np.stack([1 - s, s * (1 - t), s * t], 1)
+
+def untuk_gim(pxm):
+    """Potongan gambar + rangka untuk src/view/rangka.ts. Satuan meter, y ke bawah, titik nol di panggul."""
+    g0, g1 = sumber(), sumber(.78); m = lambda p: [round((p[0] - S['panggul'][0]) / pxm, 4), round((p[1] - S['panggul'][1]) / pxm, 4)]; gambar = {}; bagian = []; J = {}
+    for n in ('lenganB', 'celana', 'kaki', 'badan', 'lenganD'):   # dari belakang ke depan
+        o = potong(g1 if n == 'badan' else g0, n); v, nt, tri = jala(o, dict(badan=20, celana=20, lenganD=13, lenganB=13, kaki=15)[n]); ys, xs = np.nonzero(o[..., 3] > 4); x0, x1, y0, y1 = xs.min() - 6, xs.max() + 7, max(ys.min() - 6, 0), min(ys.max() + 7, 627); gambar['r_' + n] = o[y0:y1, x0:x1]; uv = (v - [x0, y0]) / [x1 - x0, y1 - y0]
+        def tambah(v, w, tulang, z, teduh):
+            bagian.append(dict(f='r_' + n, b=tulang, z=z, s=teduh, v=[round(float(k), 4) for p, t, q in zip(v, uv, w) for k in (*m(p), *t, *q)], t=[int(i) for q in tri for i in q]))
+        if n == 'lenganB': tambah(v, rantai(v, LB, (34, 14)), ['atasB', 'bawahB', 'tanganB'], -3, .84)
+        elif n == 'celana': tambah(v, np.ones((len(v), 1)), ['panggul'], -2, .88)
+        elif n == 'kaki':
+            w = rantai(v, [S[k] for k in ('pinggul', 'lutut', 'kaki', 'jari')], (46, 26))
+            for k, h, z, e in (('B', HB, -1, .82), ('D', HD, 0, 1)): tambah(v + np.array(h) - S['pinggul'], w, ['paha' + k, 'betis' + k, 'kaki' + k], z, e)
+        elif n == 'badan':
+            w = badan_bobot(v); r = halus(np.clip((368 - v[:, 0]) / 55, 0, 1)) * halus(np.clip((128 - v[:, 1]) / 20, 0, 1)) * w[:, 2]; w = np.column_stack([w[:, :2], w[:, 2] - r, r]); tambah(v, w, ['panggul', 'badan', 'kepala', 'rambut'], 1, 1)
+        else: tambah((v - S['bahuD']) * PB + S['bahuD'], rantai(v, [S['bahuD'], S['sikuD'], S['tanganD'], (150, 186)], (34, 14)), ['atasD', 'bawahD', 'tanganD'], 2, 1)
+    for n, (p, t, l) in IKAT.items(): J[n] = m(p) + [round(90 - math.degrees(t), 2)]   # pangkal, lalu sudut dari arah bawah
+    J['rambut'] = m((372, 92)) + [0]; tapak = [m(pindah(q, S['pinggul'], HD)) for q in ((405, 592), (440, 594), (480, 598), (503, 594))]
+    return gambar, dict(J=J, tapak=tapak, p=bagian)
+
 def main():
     g = sumber(); os.makedirs(P + 'gambar', exist_ok=True); teks = open(P + 'scene.rml').read(); teks = sisip(teks, 'tulang', tulang('panggul'))
     for n, jarak in dict(badan=20, celana=20, lenganD=13, lenganB=13, kaki=15).items():
         o = potong(g, n); v, nt, tri = jala(o, jarak); ys, xs = np.nonzero(o[..., 3] > 4); x0, x1, y0, y1 = xs.min() - 6, xs.max() + 7, max(ys.min() - 6, 0), min(ys.max() + 7, 627); c = o[y0:y1, x0:x1]
         cv2.imwrite(P + f'gambar/{n}.png', c); uv = (v - [x0, y0]) / [x1 - x0, y1 - y0]
         if n == 'badan':
-            t = halus(np.clip((172 - v[:, 1] + (v[:, 0] - 372) * .25) / 34 + .5, 0, 1)); s = halus(np.clip((330 - v[:, 1]) / 46, 0, 1)); w = np.stack([1 - s, s * (1 - t), s * t], 1); teks = sisip(teks, 'badan', tulis_jala(v, uv, nt, tri, w, ['panggul', 'badan', 'kepala']))
+            w = badan_bobot(v); teks = sisip(teks, 'badan', tulis_jala(v, uv, nt, tri, w, ['panggul', 'badan', 'kepala']))
         elif n == 'celana': teks = sisip(teks, n, tulis_jala(v, uv, nt, tri, np.ones((len(v), 1)), ['panggul']))
         elif n == 'lenganD': q = [S['bahuD'], S['sikuD'], S['tanganD'], (150, 186)]; w = rantai(v, q, (34, 14)); teks = sisip(teks, n, tulis_jala((v - S['bahuD']) * PB + S['bahuD'], uv, nt, tri, w, ['atasD', 'bawahD', 'tanganD']))
         elif n == 'lenganB': teks = sisip(teks, n, tulis_jala(v, uv, nt, tri, rantai(v, LB, (34, 14)), ['atasB', 'bawahB', 'tanganB']))

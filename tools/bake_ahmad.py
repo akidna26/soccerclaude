@@ -50,14 +50,18 @@ def main():
             if buang: luar |= lab == j
         G[i] = alfa(f, bg, luar)
     potret(G); G = {i: sore(g) for i, g in G.items()}
-    # kepala dijaga di garis yang sama sepanjang putaran lari supaya badan tidak bergetar
-    for grup in (range(1, 9), range(9, 13)):
+    # kepala dijaga di garis yang sama sepanjang putaran lari dari belakang supaya badan tidak bergetar
+    for grup in (range(9, 13),):
         k = {i: kepala_x(G[i]) for i in grup}; m = np.mean(list(k.values()))
         for i in grup: F[i] = (F[i][0], F[i][1] + k[i] - m, F[i][2])
+    # lari dan gerak laga memakai rangka (tools/rangka_ahmad.py), jadi delapan gambar lari depan tidak ikut ke atlas
+    sys.path.insert(0, R + '/tools'); import rangka_ahmad; bagian, rangka = rangka_ahmad.untuk_gim(PXM)
+    for i in range(1, 9): del G[i]
+    for n, g in bagian.items(): G[100 + len(G)] = g; F[99 + len(G)] = (n, 0, 0)
     # atlas: rak sederhana
     P = 3; W = 2048; x = y = h = 0; at = {}; K = {}
-    for i in sorted(G, key=lambda i: -int(np.ptp(np.nonzero(G[i][..., 3] > 8)[0]))):
-        ys, xs = np.nonzero(G[i][..., 3] > 8); b = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1; w, t = b[2] - b[0], b[3] - b[1]
+    for i in sorted(G, key=lambda i: -G[i].shape[0] if i > 99 else -int(np.ptp(np.nonzero(G[i][..., 3] > 8)[0]))):
+        ys, xs = np.nonzero(G[i][..., 3] > 8); b = (0, 0, G[i].shape[1], G[i].shape[0]) if i > 99 else (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1); w, t = b[2] - b[0], b[3] - b[1]
         if x + w + P > W: x = 0; y += h + P; h = 0
         at[i] = (x, y, w, t, b); x += w + P; h = max(h, t)
     H = (y + h + 63) // 64 * 64; A = np.zeros((H, W, 4), np.uint8)
@@ -65,7 +69,7 @@ def main():
         A[y:y + t, x:x + w] = G[i][b[1]:b[3], b[0]:b[2]]; n, cx, gy = F[i]; K[n] = [round(float(v), 5) for v in (x / W, y / H, w / W, t / H, (cx - b[0]) / PXM, (gy - b[1]) / PXM, w / PXM, t / PXM)]
     K['hadang'] = K['siap']; K['jatuh'] = K['sliding']   # belum ada gambarnya: pinjam pose terdekat
     cv2.imwrite(OUT + 'bima.webp', A, [cv2.IMWRITE_WEBP_QUALITY, 88])
-    M = json.load(open(OUT + 'sprite.json')); M['bima'] = {'w': W, 'h': int(H), 'f': K}; T = json.dumps(M, separators=(',', ':')); open(OUT + 'sprite.json', 'w').write(T)
+    M = json.load(open(OUT + 'sprite.json')); M['bima'] = {'w': W, 'h': int(H), 'f': K, 'r': rangka}; T = json.dumps(M, separators=(',', ':')); open(OUT + 'sprite.json', 'w').write(T)
     if '-v' in sys.argv: print(W, H, os.path.getsize(OUT + 'bima.webp'))
 
 def latar(d, s, e):
