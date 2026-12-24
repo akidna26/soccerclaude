@@ -1,6 +1,6 @@
 # Percobaan Ahmad di Rive
 
-Belum dipakai gim. `ahmad/scene.rml` berisi 14 tulang, jala gambar, tiga gerak (diam, lari, tendang), dan mesin keadaan
+Belum dipakai gim. `ahmad/scene.rml` berisi 15 tulang, jala gambar, tiga gerak (diam, lari, tendang), dan mesin keadaan
 yang dikendalikan satu angka `gerak` (0, 1, 2). Semua gerak memakai satu gambar: `assets-src/ahmad-v2/15-lari-9.webp`.
 
 - `python3 bagian.py` memotong gambar dan mengisi ulang bagian di antara penanda `isi:` pada `scene.rml`.
